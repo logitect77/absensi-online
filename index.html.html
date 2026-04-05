@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MUMI PWK1 — Sistem Absensi Digital v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Tajawal:wght@300;400;500;700;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --gold:#C9A84C;--gold-lt:#E8CC80;--gold-dk:#8B6914;
+  --navy:#0B1829;--navy-2:#122035;--navy-3:#1A2E48;
+  --emerald:#14532D;--em2:#166534;--em3:#15803D;
+  --s1c:#0369A1;--s1c2:#0284C7;--s1c3:#38BDF8;
+  --s2c:#7C3AED;--s2c2:#8B5CF6;--s2c3:#A78BFA;
+  --s3c:#047857;--s3c2:#059669;--s3c3:#34D399;
+  --sidebar:272px;--radius:14px;
+  --shadow:0 4px 24px rgba(0,0,0,.10);--shadow-lg:0 12px 48px rgba(0,0,0,.18);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--navy);color:#1e293b;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(201,168,76,.25);border-radius:3px}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--navy);overflow:hidden}
+.lb{position:absolute;inset:0;background:url('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Kaaba_at_Masjid_al-Haram.jpg/1200px-Kaaba_at_Masjid_al-Haram.jpg') center/cover no-repeat;filter:brightness(.18) saturate(.6)}
+.lo{position:absolute;inset:0;background:linear-gradient(135deg,rgba(11,24,41,.92) 0%,rgba(11,24,41,.75) 50%,rgba(20,83,45,.7) 100%)}
+.lcard{position:relative;z-index:1;width:440px;background:rgba(255,255,255,.04);backdrop-filter:blur(24px);border:1px solid rgba(201,168,76,.25);border-radius:28px;padding:52px 44px;box-shadow:0 40px 100px rgba(0,0,0,.6),inset 0 1px 0 rgba(201,168,76,.15);animation:fadeUp .7s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px) scale(.97)}to{opacity:1;transform:none}}
+.lring{width:84px;height:84px;border-radius:50%;border:2px solid var(--gold);margin:0 auto 18px;display:flex;align-items:center;justify-content:center;background:rgba(201,168,76,.08);font-size:34px;animation:ringPulse 2.5s ease infinite}
+@keyframes ringPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,.3)}50%{box-shadow:0 0 0 14px rgba(201,168,76,0)}}
+.ltag{font-family:'Cinzel',serif;color:var(--gold);font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;text-align:center}
+.ltitle{font-family:'Tajawal',sans-serif;color:#F8F4EC;font-size:24px;font-weight:700;line-height:1.3;margin-bottom:6px;text-align:center}
+.lsub{color:rgba(248,244,236,.5);font-size:13px;text-align:center}
+.lform{display:flex;flex-direction:column;gap:14px;margin-top:24px}
+.lfield label{display:block;color:var(--gold-lt);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px;font-weight:600}
+.lfield input{width:100%;background:rgba(255,255,255,.06);border:1.5px solid rgba(201,168,76,.2);border-radius:11px;padding:14px 18px;color:#F8F4EC;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;outline:none;transition:all .3s}
+.lfield input:focus{border-color:var(--gold);background:rgba(201,168,76,.07);box-shadow:0 0 0 3px rgba(201,168,76,.12)}
+.lfield input::placeholder{color:rgba(248,244,236,.25)}
+.lbtn{margin-top:6px;background:linear-gradient(135deg,var(--gold),var(--gold-dk));color:var(--navy);border:none;border-radius:11px;padding:16px;font-family:'Cinzel',serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .3s;box-shadow:0 4px 20px rgba(201,168,76,.35)}
+.lbtn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(201,168,76,.5)}
+.lerr{color:#FF7875;font-size:12px;text-align:center;margin-top:4px;display:none;padding:8px;background:rgba(255,100,100,.08);border-radius:8px}
+.ladmin-hint{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+.ladmin-chip{padding:5px 10px;border-radius:20px;font-size:10px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:rgba(248,244,236,.5);transition:all .2s}
+.ladmin-chip:hover{background:rgba(201,168,76,.15);border-color:var(--gold);color:var(--gold)}
+
+/* APP SHELL */
+#app{display:none;min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sidebar);z-index:100;overflow-y:auto;scrollbar-width:none;transition:transform .3s}
+.sidebar::-webkit-scrollbar{display:none}
+.sidebar-super{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 60%,#0d1f1a 100%)}
+.sidebar-s1{background:linear-gradient(180deg,#0c2233 0%,#0e2a40 60%,#091827 100%)}
+.sidebar-s2{background:linear-gradient(180deg,#1a0d38 0%,#220e48 60%,#100824 100%)}
+.sidebar-s3{background:linear-gradient(180deg,#0a2018 0%,#0d2a1e 60%,#061510 100%)}
+.sb-head{padding:28px 20px 22px;border-bottom:1px solid rgba(255,255,255,.07);text-align:center}
+.sb-badge-ring{width:70px;height:70px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:28px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05)}
+.sb-role-tag{font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:8px}
+.sb-org{font-family:'Tajawal',sans-serif;color:rgba(255,255,255,.85);font-size:13px;font-weight:700;line-height:1.4}
+.sb-sub{color:rgba(255,255,255,.35);font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.sb-nav{padding:14px 12px}
+.sb-sec{color:rgba(255,255,255,.25);font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:10px 8px 5px;font-weight:700}
+.ni{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:10px;cursor:pointer;transition:all .22s;margin-bottom:2px;color:rgba(255,255,255,.5);font-size:13px;font-weight:500;border:1px solid transparent}
+.ni:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.85)}
+.ni.active{color:white;border-color:rgba(255,255,255,.12)}
+.ni-super.active{background:linear-gradient(135deg,rgba(201,168,76,.18),rgba(201,168,76,.06));color:var(--gold)}
+.ni-s1.active{background:linear-gradient(135deg,rgba(3,105,161,.25),rgba(3,105,161,.06));color:var(--s1c3)}
+.ni-s2.active{background:linear-gradient(135deg,rgba(124,58,237,.25),rgba(124,58,237,.06));color:var(--s2c3)}
+.ni-s3.active{background:linear-gradient(135deg,rgba(4,120,87,.25),rgba(4,120,87,.06));color:var(--s3c3)}
+.ni-icon{font-size:17px;width:20px;text-align:center;flex-shrink:0}
+.ni-badge{margin-left:auto;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--gold);color:var(--navy)}
+.sb-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.07);text-align:center;color:rgba(255,255,255,.3);font-size:10px}
+.logout-ni{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:8px;padding:9px;border-radius:8px;cursor:pointer;color:rgba(255,100,100,.6);font-size:12px;transition:all .2s}
+.logout-ni:hover{background:rgba(255,100,100,.08);color:#FF7875}
+
+/* TOPBAR */
+.main{margin-left:var(--sidebar);min-height:100vh;background:linear-gradient(135deg,#EFF3F8 0%,#E8EFF7 50%,#F0F4F9 100%)}
+.topbar{background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid rgba(0,0,0,.07);padding:15px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-title{font-family:'Cinzel',serif;font-size:14px;font-weight:600;color:var(--navy)}
+.topbar-r{display:flex;align-items:center;gap:14px}
+.topbar-date{color:#64748b;font-size:12px}
+.topbar-admin-chip{display:flex;align-items:center;gap:7px;padding:7px 16px;border-radius:50px;font-size:12px;font-weight:700;letter-spacing:.5px}
+.chip-super{background:linear-gradient(135deg,var(--navy),var(--emerald));color:var(--gold)}
+.chip-s1{background:linear-gradient(135deg,var(--s1c),#012e50);color:var(--s1c3)}
+.chip-s2{background:linear-gradient(135deg,var(--s2c),#3b0d8a);color:var(--s2c3)}
+.chip-s3{background:linear-gradient(135deg,var(--s3c),#064e3b);color:var(--s3c3)}
+
+/* REFRESH BTN */
+.refresh-btn{background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.3);color:var(--gold-dk);padding:7px 13px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;transition:all .2s;display:flex;align-items:center;gap:5px}
+.refresh-btn:hover{background:rgba(201,168,76,.2);transform:translateY(-1px)}
+.refresh-btn.spinning .ri{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ri{display:inline-block;font-size:13px}
+
+/* PAGES */
+.page{display:none;padding:28px 32px;animation:pageSlide .35s ease both}
+.page.active{display:block}
+@keyframes pageSlide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ph{margin-bottom:24px}
+.ph-title{font-family:'Cinzel',serif;font-size:24px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.ph-sub{color:#64748b;font-size:13px}
+
+/* STAT GRID */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-bottom:22px}
+.scard{border-radius:var(--radius);padding:22px;position:relative;overflow:hidden;cursor:pointer;transition:transform .3s,box-shadow .3s;box-shadow:var(--shadow)}
+.scard:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.scard::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 12px,rgba(255,255,255,.04) 12px,rgba(255,255,255,.04) 24px)}
+.sc1{background:linear-gradient(135deg,var(--navy),#1a3a5c)}.sc2{background:linear-gradient(135deg,var(--gold-dk),#b58a28)}.sc3{background:linear-gradient(135deg,#1e40af,#1d4ed8)}.sc4{background:linear-gradient(135deg,var(--emerald),var(--em3))}
+.sc-s1{background:linear-gradient(135deg,var(--s1c),#01547a)}.sc-s2{background:linear-gradient(135deg,var(--s2c),#5b21b6)}.sc-s3{background:linear-gradient(135deg,var(--s3c),#064e3b)}
+.slabel{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;opacity:.65;margin-bottom:8px;font-weight:600;color:white}
+.sval{font-family:'Cinzel',serif;font-size:34px;font-weight:700;line-height:1;margin-bottom:4px;color:white}
+.sdesc{font-size:11px;opacity:.55;color:white}
+.sicon{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:44px;opacity:.12}
+
+/* CARD */
+.card{background:white;border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);margin-bottom:22px}
+.card-title{font-family:'Cinzel',serif;font-size:15px;color:var(--navy);font-weight:600;margin-bottom:18px;padding-bottom:14px;border-bottom:1.5px solid #f1f5f9;display:flex;align-items:center;gap:10px}
+.ct-bar{width:4px;height:20px;border-radius:2px;background:linear-gradient(to bottom,var(--gold),var(--em3));flex-shrink:0}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-bottom:22px}
+.chart-card{background:white;border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);text-align:center}
+.chart-card h3{font-family:'Cinzel',serif;font-size:11px;color:#64748b;margin-bottom:14px;letter-spacing:1.5px;text-transform:uppercase}
+.chart-wrap{position:relative;height:200px}
+.clegend{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
+.cleg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:#64748b;background:#f8fafc;padding:3px 9px;border-radius:20px}
+.cleg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* TABLE */
+.tw{overflow-x:auto;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead tr{background:linear-gradient(135deg,var(--navy),var(--emerald));color:white}
+thead th{padding:13px 15px;text-align:left;font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600}
+tbody tr{border-bottom:1px solid rgba(0,0,0,.04);transition:background .18s}
+tbody tr:hover{background:rgba(201,168,76,.04)}
+tbody td{padding:12px 15px}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.bh{background:rgba(22,163,74,.1);color:#15803D}.bs{background:rgba(217,119,6,.1);color:#B45309}
+.bi{background:rgba(37,99,235,.1);color:#1D4ED8}.ba{background:rgba(220,38,38,.1);color:#B91C1C}
+
+/* FORMS */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:18px}
+.ff{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1px}
+.fi,.fs,.fta{padding:11px 15px;border:1.5px solid #e2e8f0;border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13.5px;outline:none;transition:all .2s;background:white}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.1)}
+.fta{resize:vertical;min-height:90px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:11px 22px;border-radius:10px;border:none;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;transition:all .25s}
+.btn-navy{background:linear-gradient(135deg,var(--navy),var(--emerald));color:white;box-shadow:0 4px 14px rgba(11,24,41,.25)}
+.btn-navy:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(11,24,41,.35)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-dk));color:var(--navy);box-shadow:0 4px 14px rgba(201,168,76,.25);font-weight:800}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(201,168,76,.45)}
+.btn-s1{background:linear-gradient(135deg,var(--s1c),#01547a);color:white}
+.btn-s2{background:linear-gradient(135deg,var(--s2c),#5b21b6);color:white}
+.btn-s3{background:linear-gradient(135deg,var(--s3c),#064e3b);color:white}
+.btn-danger{background:linear-gradient(135deg,#be123c,#9f1239);color:white}
+.btn-sm{padding:7px 13px;font-size:11px}
+
+/* GROUP CARDS */
+.group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-bottom:22px}
+.gc{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .3s,box-shadow .3s}
+.gc:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg)}
+.gc-head{padding:22px;color:white}
+.gc-head-s1{background:linear-gradient(135deg,var(--s1c),#012e50)}
+.gc-head-s2{background:linear-gradient(135deg,var(--s2c),#3b0d8a)}
+.gc-head-s3{background:linear-gradient(135deg,var(--s3c),#013d20)}
+.gc-name{font-family:'Cinzel',serif;font-size:17px;font-weight:700;margin-bottom:3px}
+.gc-sub{font-size:11px;opacity:.6}
+.gc-stats{display:flex;gap:14px;margin-top:14px}
+.gc-sv{font-family:'Cinzel',serif;font-size:22px;font-weight:700}
+.gc-sl{font-size:9px;opacity:.6;letter-spacing:1px;text-transform:uppercase}
+.gc-body{background:white;padding:18px 22px}
+.pb-wrap{margin-bottom:6px}
+.pb-lbl{display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-bottom:5px}
+.pb{height:7px;background:#f1f5f9;border-radius:10px;overflow:hidden}
+.pb-fill{height:100%;border-radius:10px;transition:width 1s ease}
+
+/* ACTIVITY LOG */
+.activity-item{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;background:#f8fafc;border-radius:10px;margin-bottom:8px;border-left:3px solid var(--gold);transition:all .2s}
+.activity-item:hover{background:#f1f5f9}
+.ai-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.ai-info{flex:1}
+.ai-title{font-weight:600;font-size:13px;margin-bottom:2px}
+.ai-meta{font-size:11px;color:#64748b}
+.ai-time{font-size:10px;color:#94a3b8;white-space:nowrap}
+.act-dot-s1{background:linear-gradient(135deg,var(--s1c),#012e50)}
+.act-dot-s2{background:linear-gradient(135deg,var(--s2c),#3b0d8a)}
+.act-dot-s3{background:linear-gradient(135deg,var(--s3c),#013d20)}
+
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;z-index:200;background:rgba(11,24,41,.82);backdrop-filter:blur(8px);align-items:center;justify-content:center}
+.modal-ov.open{display:flex}
+.modal{background:white;border-radius:20px;max-width:860px;width:95%;max-height:90vh;overflow-y:auto;box-shadow:0 40px 100px rgba(0,0,0,.5);animation:mIn .4s cubic-bezier(.34,1.3,.64,1) both}
+@keyframes mIn{from{opacity:0;transform:scale(.93) translateY(18px)}to{opacity:1;transform:none}}
+.mh{background:linear-gradient(135deg,var(--navy),var(--emerald));color:white;padding:22px 30px;border-radius:20px 20px 0 0;display:flex;align-items:center;justify-content:space-between}
+.mh h2{font-family:'Cinzel',serif;font-size:17px}
+.mclose{background:rgba(255,255,255,.12);border:none;color:white;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.mclose:hover{background:rgba(255,255,255,.25)}
+.mb{padding:28px}
+
+/* STRUCTURE SLIDES */
+.slide{display:none;animation:slideX .35s ease both}
+.slide.active{display:block}
+@keyframes slideX{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.slide-nav{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+.sdots{display:flex;gap:7px}
+.sdot{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.12);cursor:pointer;transition:all .3s}
+.sdot.active{background:var(--gold);width:22px;border-radius:4px}
+.fn{padding:14px 24px;border-radius:12px;text-align:center;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;min-width:160px;font-family:'Plus Jakarta Sans',sans-serif}
+.fn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-dk));color:var(--navy);box-shadow:0 6px 20px rgba(201,168,76,.3)}
+.fn-navy{background:linear-gradient(135deg,var(--navy),var(--em2));color:white}
+.fn-s1{background:linear-gradient(135deg,var(--s1c),#012e50);color:white}
+.fn-s2{background:linear-gradient(135deg,var(--s2c),#3b0d8a);color:white}
+.fn-s3{background:linear-gradient(135deg,var(--s3c),#013d20);color:white}
+.fn-sm{font-size:11px;padding:10px 16px;min-width:120px}
+
+/* PROFILE PIC */
+.ppic{width:90px;height:90px;border-radius:50%;border:2.5px solid var(--gold);background:#f8fafc;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;font-size:32px;transition:all .3s;flex-shrink:0}
+.ppic:hover{border-color:var(--em3);transform:scale(1.04)}
+.ppic img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.mavatar{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:white;border-radius:13px;padding:14px 18px;box-shadow:0 10px 40px rgba(0,0,0,.18);display:flex;align-items:center;gap:11px;z-index:999;transform:translateY(80px);opacity:0;transition:all .4s cubic-bezier(.34,1.4,.64,1);border-left:4px solid var(--gold);max-width:340px}
+.toast.show{transform:none;opacity:1}
+
+/* MISC */
+.online-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;box-shadow:0 0 0 2px rgba(34,197,94,.3);animation:blink 2s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+.flex-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mt-2{margin-top:8px}.mt-3{margin-top:12px}.mt-4{margin-top:16px}
+.mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}
+
+/* ABSENSI FORM TABLE */
+.abs-wrap{overflow-x:auto}
+.abs-table{min-width:600px;width:100%;border-collapse:collapse}
+.abs-table th{background:linear-gradient(135deg,var(--navy),var(--em2));color:white;padding:11px 12px;font-size:10px;letter-spacing:1px;text-transform:uppercase;text-align:center}
+.abs-table th:first-child{text-align:left}
+.abs-table td{padding:9px 12px;border-bottom:1px solid #f1f5f9;font-size:12px;text-align:center}
+.abs-table td:first-child{text-align:left}
+.abs-table tbody tr:hover{background:rgba(201,168,76,.04)}
+.radio-set{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.rs-label{padding:4px 8px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all .18s;user-select:none}
+.rs-h{border-color:#16A34A;color:#16A34A}.rs-h.sel{background:#16A34A;color:white}
+.rs-s{border-color:#D97706;color:#D97706}.rs-s.sel{background:#D97706;color:white}
+.rs-i{border-color:#2563EB;color:#2563EB}.rs-i.sel{background:#2563EB;color:white}
+.rs-a{border-color:#DC2626;color:#DC2626}.rs-a.sel{background:#DC2626;color:white}
+.rs-label input[type=radio]{display:none}
+
+/* DATA ITEM */
+.di{display:flex;align-items:center;gap:14px;padding:14px 18px;background:#f8fafc;border-radius:10px;margin-bottom:8px;border:1px solid rgba(0,0,0,.04);transition:all .2s}
+.di:hover{background:#f1f5f9}
+.di-icon{width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,var(--navy),var(--em2));display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:18px;flex-shrink:0}
+.di-info{flex:1}.di-name{font-weight:700;font-size:13px}.di-meta{font-size:11px;color:#64748b;margin-top:2px}
+
+/* REPORT LIST */
+.rlist{list-style:none}
+.rlist li{padding:13px 15px;border-bottom:1px solid #f1f5f9;display:flex;align-items:flex-start;gap:11px;font-size:13px}
+.rlist li:last-child{border-bottom:none}
+.rnum{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-dk));color:var(--navy);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+
+/* PILLS / TABS */
+.mpills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.mpill{padding:7px 15px;border-radius:50px;font-size:11px;font-weight:700;cursor:pointer;border:2px solid transparent;transition:all .2s;background:white;color:#64748b;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.mpill:hover{border-color:var(--gold);color:var(--gold-dk)}
+.mpill.active{background:linear-gradient(135deg,var(--navy),var(--em2));color:white;border-color:transparent}
+
+/* PERTEMUAN WEEK ACCORDION */
+.week-acc{border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.week-acc-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;background:#f8fafc;transition:background .2s;font-weight:700;font-size:13px}
+.week-acc-head:hover{background:#f1f5f9}
+.week-acc-body{display:none;padding:14px 18px;background:white;border-top:1px solid #f1f5f9}
+.week-acc-body.open{display:block}
+
+/* DAPUKAN FLOWCHART */
+.dapu-flow{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px}
+.dapu-node{padding:12px 24px;border-radius:12px;font-weight:700;font-size:13px;text-align:center;min-width:180px;position:relative}
+.dapu-arrow{font-size:20px;color:#94a3b8}
+.dapu-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+/* DOKUMENTASI */
+.foto-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:14px}
+.foto-item{border-radius:12px;overflow:hidden;position:relative;aspect-ratio:1;background:#f1f5f9;cursor:pointer;box-shadow:var(--shadow);transition:transform .2s}
+.foto-item:hover{transform:scale(1.03)}
+.foto-item img{width:100%;height:100%;object-fit:cover}
+.foto-del{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);border:none;color:white;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center}
+.foto-caption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,.7),transparent);color:white;font-size:10px;padding:8px 8px 6px;font-weight:600}
+.upload-zone{border:2px dashed #cbd5e1;border-radius:12px;padding:30px;text-align:center;cursor:pointer;transition:all .2s;background:#f8fafc}
+.upload-zone:hover{border-color:var(--gold);background:rgba(201,168,76,.04)}
+.upload-zone.drag{border-color:var(--gold);background:rgba(201,168,76,.07)}
+
+/* ABSENSI INPUT COLLAPSIBLE */
+.abs-session{border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:12px;overflow:hidden}
+.abs-session-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;background:#f8fafc;font-weight:700;font-size:13px;transition:background .2s}
+.abs-session-head:hover{background:#f1f5f9}
+.abs-session-body{display:none;padding:16px;border-top:1px solid #f1f5f9}
+.abs-session-body.open{display:block}
+
+/* MONTH SECTION */
+.month-section{margin-bottom:24px}
+.month-header{font-family:'Cinzel',serif;font-size:13px;font-weight:700;color:var(--navy);padding:10px 16px;background:linear-gradient(135deg,rgba(11,24,41,.06),rgba(20,83,45,.06));border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+
+@media(max-width:768px){
+  :root{--sidebar:0px}
+  .sidebar{transform:translateX(-272px);width:272px;transition:transform .3s}
+  .sidebar.open{transform:none}
+  .main{margin-left:0}
+  .page{padding:18px}
+  .stat-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="lb"></div>
+  <div class="lo"></div>
+  <div class="lcard">
+    <div class="lring">🕌</div>
+    <div class="ltag">Lembaga Dakwah Islam Indonesia</div>
+    <div class="ltitle">Muda Mudi<br>Purwakarta 1</div>
+    <div class="lsub">Selamat Datang — Sistem Absensi Digital</div>
+    <div class="lform">
+      <div class="lfield"><label>Username</label><input type="text" id="lu" placeholder="Masukkan username" autocomplete="off"></div>
+      <div class="lfield"><label>Password</label><input type="password" id="lp" placeholder="Masukkan password"></div>
+      <div class="lerr" id="lerr">❌ Username atau password salah</div>
+      <button class="lbtn" onclick="doLogin()">MASUK →</button>
+      <div class="ladmin-hint">
+        <div class="ladmin-chip" onclick="fillLogin('Logitect.admin','desapwk1')">👑 Super Admin</div>
+        <div class="ladmin-chip" onclick="fillLogin('sukamulya1','adminskm1')">📘 Admin SKM1</div>
+        <div class="ladmin-chip" onclick="fillLogin('sukamulya2','adminskm2')">📗 Admin SKM2</div>
+        <div class="ladmin-chip" onclick="fillLogin('sukamulya3','adminskm3')">📙 Admin SKM3</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar" id="sidebar">
+    <div class="sb-head" id="sbHead"></div>
+    <nav class="sb-nav" id="sbNav"></nav>
+    <div class="sb-foot" id="sbFoot"></div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="tbTitle">HOME</div>
+      <div class="topbar-r">
+        <div class="topbar-date" id="tbDate"></div>
+        <button class="refresh-btn" onclick="doRefresh()" title="Refresh data"><span class="ri">🔄</span> Refresh</button>
+        <div class="topbar-admin-chip" id="tbChip"></div>
+      </div>
+    </div>
+
+    <!-- ========== SUPER ADMIN PAGES ========== -->
+
+    <!-- SUPER HOME -->
+    <div class="page" id="p-superhome">
+      <div class="ph"><div class="ph-title">🏠 Home MuMi Desa Purwakarta 1</div><div class="ph-sub">Generasi Professional Religius — Rekap Keseluruhan Semua Kelompok</div></div>
+      <div class="stat-grid">
+        <div class="scard sc1" onclick="showPage('kelompok')"><div class="sicon">📊</div><div class="slabel">% Kehadiran</div><div class="sval" id="sh-pct">0%</div><div class="sdesc">Rata-rata seluruh kelompok</div></div>
+        <div class="scard sc2"><div class="sicon">📅</div><div class="slabel">Total Pertemuan</div><div class="sval" id="sh-ptm">0</div><div class="sdesc">Semua kelompok, semua bulan</div></div>
+        <div class="scard sc3" onclick="showPage('manusia')"><div class="sicon">👥</div><div class="slabel">Jumlah Siswa</div><div class="sval" id="sh-siswa">0</div><div class="sdesc">Terdaftar seluruh kelompok</div></div>
+        <div class="scard sc4"><div class="sicon">📆</div><div class="slabel">Bulan Aktif</div><div class="sval" id="sh-bln" style="font-size:20px">–</div><div class="sdesc" id="sh-thn">–</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Rekap Kehadiran Total (Semua Bulan)</div>
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0">
+          <div style="text-align:center;padding:14px;background:rgba(22,163,74,.07);border-radius:12px"><div style="font-size:30px;font-weight:700;color:#15803D;font-family:Cinzel,serif" id="th-hadir">0</div><div style="font-size:10px;color:#15803D;font-weight:700;margin-top:3px">✅ HADIR</div></div>
+          <div style="text-align:center;padding:14px;background:rgba(217,119,6,.07);border-radius:12px"><div style="font-size:30px;font-weight:700;color:#B45309;font-family:Cinzel,serif" id="th-sakit">0</div><div style="font-size:10px;color:#B45309;font-weight:700;margin-top:3px">🤒 SAKIT</div></div>
+          <div style="text-align:center;padding:14px;background:rgba(37,99,235,.07);border-radius:12px"><div style="font-size:30px;font-weight:700;color:#1D4ED8;font-family:Cinzel,serif" id="th-izin">0</div><div style="font-size:10px;color:#1D4ED8;font-weight:700;margin-top:3px">📝 IZIN</div></div>
+          <div style="text-align:center;padding:14px;background:rgba(220,38,38,.07);border-radius:12px"><div style="font-size:30px;font-weight:700;color:#B91C1C;font-family:Cinzel,serif" id="th-alfa">0</div><div style="font-size:10px;color:#B91C1C;font-weight:700;margin-top:3px">❌ ALFA</div></div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card"><h3>% Kehadiran per Kelompok</h3><div class="chart-wrap"><canvas id="ch-kelompok"></canvas></div><div class="clegend"><div class="cleg-item"><div class="cleg-dot" style="background:var(--s1c)"></div>Sukamulya 1</div><div class="cleg-item"><div class="cleg-dot" style="background:var(--s2c)"></div>Sukamulya 2</div><div class="cleg-item"><div class="cleg-dot" style="background:var(--s3c)"></div>Sukamulya 3</div></div></div>
+        <div class="chart-card"><h3>Distribusi Status Kehadiran</h3><div class="chart-wrap"><canvas id="ch-status"></canvas></div><div class="clegend"><div class="cleg-item"><div class="cleg-dot" style="background:#16A34A"></div>Hadir</div><div class="cleg-item"><div class="cleg-dot" style="background:#D97706"></div>Sakit</div><div class="cleg-item"><div class="cleg-dot" style="background:#2563EB"></div>Izin</div><div class="cleg-item"><div class="cleg-dot" style="background:#DC2626"></div>Alfa</div></div></div>
+        <div class="chart-card"><h3>Siswa per Kelompok</h3><div class="chart-wrap"><canvas id="ch-siswa"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Log Aktivitas Admin <span class="online-dot" style="margin-left:6px"></span></div>
+        <div id="activityLog"><div style="color:#94a3b8;font-size:13px;text-align:center;padding:20px">Belum ada aktivitas</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Detail Kehadiran Semua Siswa</div>
+        <div class="tw"><table><thead><tr><th>No</th><th>Nama</th><th>Kelompok</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>Kehadiran</th></tr></thead><tbody id="sh-tbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- DATA MANUSIA (super) -->
+    <div class="page" id="p-manusia">
+      <div class="ph"><div class="ph-title">👤 Data Manusia</div><div class="ph-sub">Kelola data siswa seluruh kelompok</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Siswa Baru</div>
+        <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+          <div><div class="ppic" id="ppPreview" onclick="document.getElementById('ppInput').click()">👤</div><input type="file" id="ppInput" accept="image/*" style="display:none" onchange="previewPP(this,'ppPreview','ppData')"><input type="hidden" id="ppData"><div style="text-align:center;font-size:10px;color:#94a3b8;margin-top:7px">Upload foto<br>(opsional)</div></div>
+          <div style="flex:1">
+            <div class="fgrid">
+              <div class="ff"><label class="fl">Nama Lengkap</label><input class="fi" id="mNama" placeholder="Nama lengkap"></div>
+              <div class="ff"><label class="fl">Usia</label><input class="fi" id="mUsia" type="number" placeholder="Usia"></div>
+              <div class="ff"><label class="fl">Jenis Kelamin</label><select class="fs" id="mJK"><option value="">-- Pilih --</option><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select></div>
+              <div class="ff"><label class="fl">Status</label><select class="fs" id="mStatus"><option value="">-- Pilih --</option><option value="Pekerja">Pekerja</option><option value="Freelancer">Freelancer</option><option value="Mahasiswa">Mahasiswa</option><option value="Pelajar">Pelajar</option></select></div>
+              <div class="ff"><label class="fl">Tempat Sambung</label><select class="fs" id="mTempat"><option value="">-- Pilih --</option><option>Sukamulya 1</option><option>Sukamulya 2</option><option>Sukamulya 3</option></select></div>
+              <div class="ff"><label class="fl">Tempat Lahir</label><input class="fi" id="mTempatL" placeholder="Kota lahir"></div>
+              <div class="ff"><label class="fl">Tanggal Lahir</label><input class="fi" id="mTglL" type="date"></div>
+            </div>
+            <button class="btn btn-navy" onclick="addStudent('super')">➕ Tambah Siswa</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Daftar Semua Siswa <span id="mCount" style="font-size:11px;background:var(--gold);color:var(--navy);padding:2px 9px;border-radius:20px;margin-left:6px">0</span></div>
+        <div class="flex-row mb-3">
+          <input class="fi" id="mSearch" placeholder="🔍 Cari nama..." style="max-width:240px" oninput="renderStudents('super')">
+          <select class="fs" id="mFilter" onchange="renderStudents('super')" style="max-width:160px"><option value="">Semua Kelompok</option><option>Sukamulya 1</option><option>Sukamulya 2</option><option>Sukamulya 3</option></select>
+        </div>
+        <div class="tw"><table><thead><tr><th>No</th><th>Foto</th><th>Nama</th><th>Usia</th><th>JK</th><th>Status</th><th>Kelompok</th><th>TTL</th><th>Aksi</th></tr></thead><tbody id="mTbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- KELOMPOK (super) — dipisah per bulan -->
+    <div class="page" id="p-kelompok">
+      <div class="ph"><div class="ph-title">👥 Kelompok</div><div class="ph-sub">Rekap per tempat sambung</div></div>
+      <div class="group-grid">
+        <div class="gc" onclick="openGroupModal('Sukamulya 1')"><div class="gc-head gc-head-s1"><div class="gc-name">📍 Sukamulya 1</div><div class="gc-sub">Admin: sukamulya1</div><div class="gc-stats"><div><div class="gc-sv" id="gcs1-siswa">0</div><div class="gc-sl">Siswa</div></div><div><div class="gc-sv" id="gcs1-hadir">0%</div><div class="gc-sl">Hadir</div></div><div><div class="gc-sv" id="gcs1-ptm">0</div><div class="gc-sl">Pertemuan</div></div></div></div><div class="gc-body"><div class="pb-wrap"><div class="pb-lbl"><span>Kehadiran</span><span id="gcs1-pct">0%</span></div><div class="pb"><div class="pb-fill" id="gcs1-bar" style="width:0%;background:linear-gradient(90deg,var(--s1c),var(--s1c3))"></div></div></div><div style="font-size:11px;color:#94a3b8;margin-top:9px">Klik untuk detail →</div></div></div>
+        <div class="gc" onclick="openGroupModal('Sukamulya 2')"><div class="gc-head gc-head-s2"><div class="gc-name">📍 Sukamulya 2</div><div class="gc-sub">Admin: sukamulya2</div><div class="gc-stats"><div><div class="gc-sv" id="gcs2-siswa">0</div><div class="gc-sl">Siswa</div></div><div><div class="gc-sv" id="gcs2-hadir">0%</div><div class="gc-sl">Hadir</div></div><div><div class="gc-sv" id="gcs2-ptm">0</div><div class="gc-sl">Pertemuan</div></div></div></div><div class="gc-body"><div class="pb-wrap"><div class="pb-lbl"><span>Kehadiran</span><span id="gcs2-pct">0%</span></div><div class="pb"><div class="pb-fill" id="gcs2-bar" style="width:0%;background:linear-gradient(90deg,var(--s2c),var(--s2c3))"></div></div></div><div style="font-size:11px;color:#94a3b8;margin-top:9px">Klik untuk detail →</div></div></div>
+        <div class="gc" onclick="openGroupModal('Sukamulya 3')"><div class="gc-head gc-head-s3"><div class="gc-name">📍 Sukamulya 3</div><div class="gc-sub">Admin: sukamulya3</div><div class="gc-stats"><div><div class="gc-sv" id="gcs3-siswa">0</div><div class="gc-sl">Siswa</div></div><div><div class="gc-sv" id="gcs3-hadir">0%</div><div class="gc-sl">Hadir</div></div><div><div class="gc-sv" id="gcs3-ptm">0</div><div class="gc-sl">Pertemuan</div></div></div></div><div class="gc-body"><div class="pb-wrap"><div class="pb-lbl"><span>Kehadiran</span><span id="gcs3-pct">0%</span></div><div class="pb"><div class="pb-fill" id="gcs3-bar" style="width:0%;background:linear-gradient(90deg,var(--s3c),var(--s3c3))"></div></div></div><div style="font-size:11px;color:#94a3b8;margin-top:9px">Klik untuk detail →</div></div></div>
+      </div>
+      <!-- Riwayat Pertemuan per Bulan per Kelompok -->
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Riwayat Pertemuan Semua Kelompok (per Bulan)</div>
+        <div id="superPtmHistory"><div style="color:#94a3b8;text-align:center;padding:20px">Belum ada pertemuan</div></div>
+      </div>
+    </div>
+
+    <!-- PERTEMUAN (super) — weekly view -->
+    <div class="page" id="p-absensi">
+      <div class="ph"><div class="ph-title">📅 Pertemuan & Absensi</div><div class="ph-sub">Kelola pertemuan bulanan dan input kehadiran</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Pertemuan</div>
+        <div class="fgrid">
+          <div class="ff"><label class="fl">Kelompok</label><select class="fs" id="absKelompok" onchange="loadAbsensiForm()"><option>Sukamulya 1</option><option>Sukamulya 2</option><option>Sukamulya 3</option></select></div>
+          <div class="ff"><label class="fl">Bulan</label><select class="fs" id="absBulan" onchange="loadAbsensiForm()"><option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option><option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option><option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option><option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option></select></div>
+          <div class="ff"><label class="fl">Tahun</label><input class="fi" type="number" id="absTahun" value="2025" onchange="loadAbsensiForm()"></div>
+          <div class="ff"><label class="fl">Minggu ke-</label><select class="fs" id="absWeek"><option value="1">Minggu ke-1</option><option value="2">Minggu ke-2</option><option value="3">Minggu ke-3</option><option value="4">Minggu ke-4</option><option value="5">Minggu ke-5</option></select></div>
+          <div class="ff"><label class="fl">Tanggal Pertemuan</label><input class="fi" type="date" id="absDate"></div>
+        </div>
+        <div class="ff mb-3" style="max-width:400px"><label class="fl">Keterangan</label><input class="fi" id="absKet" placeholder="Contoh: Pengajian Teks"></div>
+        <button class="btn btn-navy" onclick="addPertemuan('super')">📅 Tambah Pertemuan</button>
+      </div>
+      <!-- Weekly accordion absensi -->
+      <div class="card" id="absFormCard" style="display:none">
+        <div class="card-title"><div class="ct-bar"></div>Input Kehadiran — <span id="absFormTitle"></span></div>
+        <div id="absFormContent"></div>
+        <div class="flex-row mt-4">
+          <button class="btn btn-navy" onclick="saveAbsensi('super')">💾 Simpan Absensi</button>
+          <button class="btn btn-gold" onclick="selesaiBulan('super')">✅ Selesai Bulan Ini</button>
+        </div>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-bar"></div>Riwayat Pertemuan</div><div id="absHistory"></div></div>
+    </div>
+
+    <!-- KENDALA -->
+    <div class="page" id="p-kendala">
+      <div class="ph"><div class="ph-title">⚠️ Kendala</div><div class="ph-sub">Pengaduan dan kendala selama kegiatan</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Kendala</div>
+        <div class="fgrid">
+          <div class="ff"><label class="fl">Bulan</label><select class="fs" id="kBulan"><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option></select></div>
+          <div class="ff"><label class="fl">Kelompok</label><select class="fs" id="kKelompok"><option>Sukamulya 1</option><option>Sukamulya 2</option><option>Sukamulya 3</option><option>Semua Kelompok</option></select></div>
+        </div>
+        <div class="ff mb-3"><label class="fl">Uraian Kendala</label><textarea class="fta" id="kText" placeholder="Tuliskan kendala..."></textarea></div>
+        <button class="btn btn-navy" onclick="addKendala()">➕ Tambah Kendala</button>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-bar"></div>Daftar Kendala</div><ul class="rlist" id="kList"><li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada kendala</span></li></ul></div>
+    </div>
+
+    <!-- SOLUSI -->
+    <div class="page" id="p-solusi">
+      <div class="ph"><div class="ph-title">💡 Solusi & Saran</div><div class="ph-sub">Masukan untuk perbaikan organisasi</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Saran</div>
+        <div class="fgrid">
+          <div class="ff"><label class="fl">Bulan</label><select class="fs" id="sBulan"><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option></select></div>
+          <div class="ff"><label class="fl">Kategori</label><select class="fs" id="sKategori"><option>Organisasi</option><option>Kehadiran</option><option>Kegiatan</option><option>Administrasi</option><option>Lainnya</option></select></div>
+        </div>
+        <div class="ff mb-3"><label class="fl">Isi Saran</label><textarea class="fta" id="sText" placeholder="Tuliskan saran..."></textarea></div>
+        <button class="btn btn-navy" onclick="addSolusi()">➕ Tambah Saran</button>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-bar"></div>Daftar Saran</div><ul class="rlist" id="sList"><li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada saran</span></li></ul></div>
+    </div>
+
+    <!-- TERSIMPAN -->
+    <div class="page" id="p-tersimpan">
+      <div class="ph"><div class="ph-title">🗄️ Data Tersimpan</div><div class="ph-sub">Arsip laporan bulanan absensi</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Simpan Laporan Sekarang</div>
+        <div class="fgrid">
+          <div class="ff"><label class="fl">Bulan</label><select class="fs" id="savBulan"><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option></select></div>
+          <div class="ff"><label class="fl">Tahun</label><input class="fi" type="number" id="savTahun" value="2025"></div>
+        </div>
+        <div class="flex-row">
+          <button class="btn btn-gold" onclick="saveNow()">💾 Simpan Laporan</button>
+          <button class="btn btn-navy" onclick="generatePDF()">⬇️ Download PDF</button>
+        </div>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-bar"></div>Arsip Laporan</div><div id="savedList"><div style="color:#94a3b8;font-size:13px;text-align:center;padding:24px">Belum ada laporan</div></div></div>
+    </div>
+
+    <!-- STRUKTUR (super) -->
+    <div class="page" id="p-struktur">
+      <div class="ph"><div class="ph-title">🏛️ Struktur Kepengurusan</div><div class="ph-sub">Bagan organisasi Muda Mudi Purwakarta 1</div></div>
+      <div class="card">
+        <div id="structSlides">
+          <div class="slide active" data-s="0"><div style="text-align:center;padding:40px 20px"><div style="font-size:56px;margin-bottom:16px">🕌</div><div style="font-family:Cinzel,serif;font-size:11px;letter-spacing:3px;color:var(--gold);margin-bottom:8px">LEMBAGA DAKWAH ISLAM INDONESIA</div><div style="font-family:Cinzel,serif;font-size:26px;font-weight:700;color:var(--navy);margin-bottom:6px">Muda Mudi Desa Purwakarta 1</div><div style="color:#64748b;font-size:13px">Struktur Kepengurusan Organisasi</div></div></div>
+          <div class="slide" data-s="1"><div style="text-align:center;padding:20px"><div style="font-family:Cinzel,serif;font-size:13px;color:#64748b;margin-bottom:22px;letter-spacing:2px">PENANGGUNG JAWAB / PENASIHAT</div><div class="fn fn-gold" style="font-size:15px;padding:20px 40px;min-width:280px">🌟 Ir. H. Isma Firdaus</div></div></div>
+          <div class="slide" data-s="2"><div style="padding:20px"><div style="font-family:Cinzel,serif;font-size:13px;color:#64748b;margin-bottom:22px;text-align:center;letter-spacing:2px">PIMPINAN</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="fn fn-gold" style="padding:18px 36px">🌟 Ir. H. Isma Firdaus<br><span style="font-size:10px;opacity:.7">Penasihat</span></div><div style="width:2px;height:26px;background:linear-gradient(to bottom,var(--gold),var(--navy))"></div><div class="fn fn-navy" style="padding:18px 36px">👑 Satrio Budi Utomo<br><span style="font-size:10px;opacity:.7">Ketua Muda Mudi</span></div></div></div></div>
+          <div class="slide" data-s="3"><div style="padding:20px"><div style="font-family:Cinzel,serif;font-size:13px;color:#64748b;margin-bottom:20px;text-align:center;letter-spacing:2px">WAKIL & ADMINISTRASI</div><div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap"><div class="fn fn-s1 fn-sm" style="flex-direction:column;gap:2px">🤝 Qisisina Nugraha<br><span style="font-size:10px;opacity:.8">Wakil Ketua 1</span></div><div class="fn fn-s2 fn-sm" style="flex-direction:column;gap:2px">🤝 Rehan Kasturi Amd.T<br><span style="font-size:10px;opacity:.8">Wakil Ketua 2</span></div><div class="fn fn-s3 fn-sm" style="flex-direction:column;gap:2px">💰 Amelia<br><span style="font-size:10px;opacity:.8">Bendahara</span></div><div class="fn fn-navy fn-sm" style="flex-direction:column;gap:2px">📝 Fauzan S.I<br><span style="font-size:10px;opacity:.8">Sekretaris</span></div></div></div></div>
+          <div class="slide" data-s="4"><div style="padding:20px"><div style="font-family:Cinzel,serif;font-size:13px;color:#64748b;margin-bottom:20px;text-align:center;letter-spacing:2px">PENEROBOS</div><div style="display:flex;justify-content:center;gap:22px;flex-wrap:wrap"><div class="fn fn-s1" style="padding:18px 32px;flex-direction:column;gap:3px">🚀 Reza Aditya Amd<br><span style="font-size:10px;opacity:.7">Penerobos 1</span></div><div class="fn fn-s2" style="padding:18px 32px;flex-direction:column;gap:3px">🚀 Ari Nur Rachman<br><span style="font-size:10px;opacity:.7">Penerobos 2</span></div></div></div></div>
+        </div>
+        <div class="slide-nav mt-4">
+          <button class="btn btn-navy btn-sm" onclick="prevSlide()">← Sebelumnya</button>
+          <div class="sdots" id="sDots"></div>
+          <button class="btn btn-navy btn-sm" onclick="nextSlide()">Selanjutnya →</button>
+        </div>
+        <div style="text-align:center;margin-top:10px;font-size:11px;color:#94a3b8" id="sCounter">Slide 1 dari 5</div>
+      </div>
+    </div>
+
+    <!-- DOKUMENTASI (super) -->
+    <div class="page" id="p-dokumentasi">
+      <div class="ph"><div class="ph-title">📸 Dokumentasi Kegiatan</div><div class="ph-sub">Muda Mudi Purwakarta 1 — Galeri Foto Kegiatan</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Unggah Foto Kegiatan</div>
+        <div class="upload-zone" id="superUploadZone" onclick="document.getElementById('superFotoInput').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFoto(event,'super')">
+          <div style="font-size:36px;margin-bottom:10px">📷</div>
+          <div style="font-weight:700;color:#334155;margin-bottom:4px">Klik atau drag foto ke sini</div>
+          <div style="font-size:12px;color:#94a3b8">Format: JPG, PNG, WEBP · Maksimal 10 MB per foto</div>
+        </div>
+        <input type="file" id="superFotoInput" accept="image/*" multiple style="display:none" onchange="uploadFoto(this,'super')">
+        <div style="margin-top:8px;font-size:11px;color:#94a3b8" id="superFotoKet">Tambah keterangan foto setelah upload</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Galeri Foto <span id="superFotoCount" style="font-size:11px;background:var(--gold);color:var(--navy);padding:2px 9px;border-radius:20px;margin-left:6px">0</span></div>
+        <div class="foto-grid" id="superFotoGrid"><div style="color:#94a3b8;text-align:center;padding:30px;grid-column:1/-1">Belum ada foto</div></div>
+      </div>
+    </div>
+
+    <!-- ========== GROUP ADMIN PAGES ========== -->
+
+    <!-- GROUP HOME -->
+    <div class="page" id="p-grouphome">
+      <div class="ph"><div class="ph-title" id="gh-title">🏠 Home Kelompok</div><div class="ph-sub" id="gh-sub">Rekap kelompok Anda</div></div>
+      <div class="stat-grid">
+        <div class="scard" id="gh-sc1"><div class="sicon">📊</div><div class="slabel">% Kehadiran</div><div class="sval" id="gh-pct">0%</div><div class="sdesc">Kelompok Anda</div></div>
+        <div class="scard" id="gh-sc2"><div class="sicon">📅</div><div class="slabel">Pertemuan</div><div class="sval" id="gh-ptm">0</div><div class="sdesc">Total seluruh</div></div>
+        <div class="scard" id="gh-sc3"><div class="sicon">👥</div><div class="slabel">Jumlah Siswa</div><div class="sval" id="gh-siswa">0</div><div class="sdesc">Terdaftar</div></div>
+        <div class="scard" id="gh-sc4"><div class="sicon">📆</div><div class="slabel">Bulan Aktif</div><div class="sval" id="gh-bln" style="font-size:20px">–</div><div class="sdesc" id="gh-thn">–</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Rekap Status Kehadiran (Semua Bulan)</div>
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0">
+          <div style="text-align:center;padding:14px;background:rgba(22,163,74,.07);border-radius:12px"><div style="font-size:28px;font-weight:700;color:#15803D;font-family:Cinzel,serif" id="gh-hadir">0</div><div style="font-size:10px;color:#15803D;font-weight:700;margin-top:3px">✅ HADIR</div></div>
+          <div style="text-align:center;padding:14px;background:rgba(217,119,6,.07);border-radius:12px"><div style="font-size:28px;font-weight:700;color:#B45309;font-family:Cinzel,serif" id="gh-sakit">0</div><div style="font-size:10px;color:#B45309;font-weight:700;margin-top:3px">🤒 SAKIT</div></div>
+          <div style="text-align:center;padding:14px;background:rgba(37,99,235,.07);border-radius:12px"><div style="font-size:28px;font-weight:700;color:#1D4ED8;font-family:Cinzel,serif" id="gh-izin">0</div><div style="font-size:10px;color:#1D4ED8;font-weight:700;margin-top:3px">📝 IZIN</div></div>
+          <div style="text-align:center;padding:14px;background:rgba(220,38,38,.07);border-radius:12px"><div style="font-size:28px;font-weight:700;color:#B91C1C;font-family:Cinzel,serif" id="gh-alfa">0</div><div style="font-size:10px;color:#B91C1C;font-weight:700;margin-top:3px">❌ ALFA</div></div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card"><h3>Distribusi Kehadiran</h3><div class="chart-wrap"><canvas id="gh-chart1"></canvas></div></div>
+        <div class="chart-card" style="grid-column:span 2"><h3>Detail Siswa Kelompok</h3><div class="tw"><table><thead><tr><th>Nama</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>%</th></tr></thead><tbody id="gh-tbody"></tbody></table></div></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="ct-bar"></div>Unduh Rekap Kehadiran</div>
+        <div class="flex-row">
+          <button class="btn btn-gold" id="gh-printBtn" onclick="downloadGroupPDF()">⬇️ Download PDF Kelompok</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DATA SISWA (group) -->
+    <div class="page" id="p-gmanusia">
+      <div class="ph"><div class="ph-title">👤 Data Siswa Kelompok</div><div class="ph-sub" id="gm-sub">Data siswa kelompok Anda</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Daftarkan Siswa Baru</div>
+        <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+          <div><div class="ppic" id="gppPreview" onclick="document.getElementById('gppInput').click()">👤</div><input type="file" id="gppInput" accept="image/*" style="display:none" onchange="previewPP(this,'gppPreview','gppData')"><input type="hidden" id="gppData"><div style="text-align:center;font-size:10px;color:#94a3b8;margin-top:7px">Upload foto<br>(opsional)</div></div>
+          <div style="flex:1">
+            <div class="fgrid">
+              <div class="ff"><label class="fl">Nama Lengkap</label><input class="fi" id="gmNama" placeholder="Nama lengkap"></div>
+              <div class="ff"><label class="fl">Usia</label><input class="fi" id="gmUsia" type="number" placeholder="Usia"></div>
+              <div class="ff"><label class="fl">Jenis Kelamin</label><select class="fs" id="gmJK"><option value="">-- Pilih --</option><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select></div>
+              <div class="ff"><label class="fl">Status</label><select class="fs" id="gmStatus"><option value="">-- Pilih --</option><option value="Pekerja">Pekerja</option><option value="Freelancer">Freelancer</option><option value="Mahasiswa">Mahasiswa</option><option value="Pelajar">Pelajar</option></select></div>
+              <div class="ff"><label class="fl">Tempat Sambung</label><input class="fi" id="gmTempat" readonly style="background:#f8fafc"></div>
+              <div class="ff"><label class="fl">Tempat Lahir</label><input class="fi" id="gmTempatL" placeholder="Kota lahir"></div>
+              <div class="ff"><label class="fl">Tanggal Lahir</label><input class="fi" id="gmTglL" type="date"></div>
+            </div>
+            <button class="btn btn-navy" id="gm-addBtn" onclick="addStudent('group')">➕ Daftarkan Siswa</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Daftar Siswa <span id="gmCount" style="font-size:11px;padding:2px 9px;border-radius:20px;margin-left:6px;font-weight:700">0</span></div>
+        <input class="fi mb-3" id="gmSearch" placeholder="🔍 Cari nama..." style="max-width:260px" oninput="renderStudents('group')">
+        <div class="tw"><table><thead><tr><th>No</th><th>Foto</th><th>Nama</th><th>Usia</th><th>JK</th><th>Status</th><th>TTL</th><th>Aksi</th></tr></thead><tbody id="gmTbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- ABSENSI (group) — collapsible per meeting -->
+    <div class="page" id="p-gabsensi">
+      <div class="ph"><div class="ph-title">📋 Absensi Kelompok</div><div class="ph-sub" id="ga-sub">Kelola pertemuan dan kehadiran siswa</div></div>
+      <!-- Tambah Pertemuan -->
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Pertemuan</div>
+        <div class="fgrid">
+          <div class="ff"><label class="fl">Bulan</label><select class="fs" id="gaBulan" onchange="loadGAbsensiForm()"><option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option><option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option><option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option><option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option></select></div>
+          <div class="ff"><label class="fl">Tahun</label><input class="fi" type="number" id="gaTahun" value="2025" onchange="loadGAbsensiForm()"></div>
+          <div class="ff"><label class="fl">Minggu ke-</label><select class="fs" id="gaWeek"><option value="1">Minggu ke-1</option><option value="2">Minggu ke-2</option><option value="3">Minggu ke-3</option><option value="4">Minggu ke-4</option><option value="5">Minggu ke-5</option></select></div>
+          <div class="ff"><label class="fl">Tanggal Pertemuan</label><input class="fi" type="date" id="gaDate"></div>
+        </div>
+        <div class="ff mb-3" style="max-width:400px"><label class="fl">Keterangan</label><input class="fi" id="gaKet" placeholder="Contoh: Pengajian Teks"></div>
+        <button class="btn btn-navy" id="ga-addBtn" onclick="addPertemuan('group')">📅 Tambah Pertemuan</button>
+      </div>
+      <!-- Input kehadiran per pertemuan -->
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Input Kehadiran Manusia</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <select class="fs" id="gaAbsMonth" style="max-width:160px" onchange="loadGAbsensiForm()"><option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option><option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option><option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option><option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option></select>
+          <input class="fi" type="number" id="gaAbsYear" value="2025" style="max-width:100px" onchange="loadGAbsensiForm()">
+        </div>
+        <div id="gaSessionList"><div style="color:#94a3b8;font-size:13px">Belum ada pertemuan. Tambahkan pertemuan terlebih dahulu.</div></div>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-bar"></div>Riwayat Pertemuan</div><div id="gaHistory"></div></div>
+    </div>
+
+    <!-- KENDALA (group) -->
+    <div class="page" id="p-gkendala">
+      <div class="ph"><div class="ph-title">⚠️ Kendala Kelompok</div><div class="ph-sub">Laporan kendala dari kelompok Anda</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Kendala</div>
+        <div class="fgrid"><div class="ff"><label class="fl">Bulan</label><select class="fs" id="gkBulan"><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option></select></div></div>
+        <div class="ff mb-3"><label class="fl">Uraian Kendala</label><textarea class="fta" id="gkText" placeholder="Tuliskan kendala..."></textarea></div>
+        <button class="btn btn-navy" onclick="addKendalaGroup()">➕ Tambah Kendala</button>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-bar"></div>Daftar Kendala</div><ul class="rlist" id="gkList"><li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada kendala</span></li></ul></div>
+    </div>
+
+    <!-- SARAN (group) -->
+    <div class="page" id="p-gsolusi">
+      <div class="ph"><div class="ph-title">💡 Saran Kelompok</div><div class="ph-sub">Masukan dari kelompok Anda</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Saran</div>
+        <div class="fgrid"><div class="ff"><label class="fl">Bulan</label><select class="fs" id="gsBulan"><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option></select></div></div>
+        <div class="ff mb-3"><label class="fl">Isi Saran</label><textarea class="fta" id="gsText" placeholder="Tuliskan saran..."></textarea></div>
+        <button class="btn btn-navy" onclick="addSolusiGroup()">➕ Tambah Saran</button>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-bar"></div>Daftar Saran</div><ul class="rlist" id="gsList"><li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada saran</span></li></ul></div>
+    </div>
+
+    <!-- DAPUKAN (group only) -->
+    <div class="page" id="p-dapukan">
+      <div class="ph"><div class="ph-title">🤲 Dapukan</div><div class="ph-sub" id="dap-sub">Struktur dapukan kelompok Anda</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Tambah Dapukan</div>
+        <div class="fgrid">
+          <div class="ff"><label class="fl">Nama Lengkap</label><input class="fi" id="dapNama" placeholder="Nama lengkap"></div>
+          <div class="ff"><label class="fl">Dapukan / Jabatan</label><input class="fi" id="dapJabatan" placeholder="Contoh: Ketua, Wakil, Pengajar..."></div>
+        </div>
+        <button class="btn btn-navy" onclick="addDapukan()">➕ Tambah Dapukan</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Flowchart Dapukan</div>
+        <div id="dapukanFlow"><div style="color:#94a3b8;text-align:center;padding:30px">Belum ada data dapukan. Tambahkan anggota terlebih dahulu.</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Daftar Dapukan</div>
+        <div id="dapukanList"></div>
+      </div>
+    </div>
+
+    <!-- DOKUMENTASI (group) -->
+    <div class="page" id="p-gdokumentasi">
+      <div class="ph"><div class="ph-title">📸 Dokumentasi Kegiatan</div><div class="ph-sub" id="gdok-sub">Galeri foto kegiatan kelompok</div></div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Unggah Foto Kegiatan</div>
+        <div class="upload-zone" id="groupUploadZone" onclick="document.getElementById('groupFotoInput').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFoto(event,'group')">
+          <div style="font-size:36px;margin-bottom:10px">📷</div>
+          <div style="font-weight:700;color:#334155;margin-bottom:4px">Klik atau drag foto ke sini</div>
+          <div style="font-size:12px;color:#94a3b8">Format: JPG, PNG, WEBP · Maksimal 10 MB per foto</div>
+        </div>
+        <input type="file" id="groupFotoInput" accept="image/*" multiple style="display:none" onchange="uploadFoto(this,'group')">
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="ct-bar"></div>Galeri Foto <span id="groupFotoCount" style="font-size:11px;background:var(--gold);color:var(--navy);padding:2px 9px;border-radius:20px;margin-left:6px">0</span></div>
+        <div class="foto-grid" id="groupFotoGrid"><div style="color:#94a3b8;text-align:center;padding:30px;grid-column:1/-1">Belum ada foto</div></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- GROUP DETAIL MODAL -->
+<div class="modal-ov" id="groupModal">
+  <div class="modal" style="max-width:780px">
+    <div class="mh"><h2 id="gmTitle">Detail Kelompok</h2><button class="mclose" onclick="closeModal('groupModal')">✕</button></div>
+    <div class="mb">
+      <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div style="text-align:center;padding:18px;background:rgba(22,163,74,.08);border-radius:12px"><div style="font-size:26px;font-weight:700;color:#15803D;font-family:Cinzel,serif" id="gmd-h">0</div><div style="font-size:10px;color:#15803D;font-weight:700">HADIR</div></div>
+        <div style="text-align:center;padding:18px;background:rgba(217,119,6,.08);border-radius:12px"><div style="font-size:26px;font-weight:700;color:#B45309;font-family:Cinzel,serif" id="gmd-s">0</div><div style="font-size:10px;color:#B45309;font-weight:700">SAKIT</div></div>
+        <div style="text-align:center;padding:18px;background:rgba(37,99,235,.08);border-radius:12px"><div style="font-size:26px;font-weight:700;color:#1D4ED8;font-family:Cinzel,serif" id="gmd-i">0</div><div style="font-size:10px;color:#1D4ED8;font-weight:700">IZIN</div></div>
+      </div>
+      <!-- Per-month breakdown -->
+      <div id="gmdMonthBreakdown" class="mt-4"></div>
+      <div class="tw mt-4"><table><thead><tr><th>Nama</th><th>JK</th><th>Status</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>%</th></tr></thead><tbody id="gmd-tbody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOTO VIEWER MODAL -->
+<div class="modal-ov" id="fotoModal">
+  <div class="modal" style="max-width:700px;background:transparent;box-shadow:none">
+    <div style="text-align:right;margin-bottom:8px"><button onclick="closeModal('fotoModal')" style="background:rgba(255,255,255,.2);border:none;color:white;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px">✕ Tutup</button></div>
+    <img id="fotoModalImg" src="" style="width:100%;border-radius:16px;max-height:80vh;object-fit:contain">
+    <div id="fotoModalCaption" style="color:white;text-align:center;margin-top:10px;font-size:13px"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div id="toastIcon" style="font-size:18px">✅</div><div id="toastMsg" style="font-size:13px;font-weight:600;flex:1"></div></div>
+
+<script>
+/* ============================================================
+   ACCOUNTS & CONSTANTS
+============================================================ */
+const ACCOUNTS = {
+  'Logitect.admin': { pw:'desapwk1', role:'super', label:'Super Admin', kelompok:null },
+  'sukamulya1':     { pw:'adminskm1', role:'group', label:'Admin Sukamulya 1', kelompok:'Sukamulya 1' },
+  'sukamulya2':     { pw:'adminskm2', role:'group', label:'Admin Sukamulya 2', kelompok:'Sukamulya 2' },
+  'sukamulya3':     { pw:'adminskm3', role:'group', label:'Admin Sukamulya 3', kelompok:'Sukamulya 3' }
+};
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const WEEK_LABELS = ['','Minggu ke-1','Minggu ke-2','Minggu ke-3','Minggu ke-4','Minggu ke-5'];
+
+/* ============================================================
+   DATABASE
+============================================================ */
+let DB = {
+  students:[],pertemuan:[],absensi:{},kendala:[],solusi:[],
+  savedReports:[],activityLog:[],dapukan:{},fotos:{}
+};
+function loadDB(){try{const d=localStorage.getItem('mumi_v3');if(d)DB=JSON.parse(d);}catch(e){}}
+function saveDB(){try{localStorage.setItem('mumi_v3',JSON.stringify(DB));}catch(e){showToast('⚠️','Penyimpanan penuh, hapus data lama');}}
+loadDB();
+
+let currentUser=null;
+let charts={};
+let currentSlide=0;
+const TOTAL_SLIDES=5;
+
+/* ============================================================
+   SESSION PERSISTENCE — auto-login after refresh
+============================================================ */
+function saveSession(u){ try{sessionStorage.setItem('mumi_session',u);}catch(e){} }
+function clearSession(){ try{sessionStorage.removeItem('mumi_session');}catch(e){} }
+function tryAutoLogin(){
+  try{
+    const u=sessionStorage.getItem('mumi_session');
+    if(u && ACCOUNTS[u]){
+      currentUser={...ACCOUNTS[u],username:u};
+      document.getElementById('loginScreen').style.display='none';
+      document.getElementById('app').style.display='block';
+      initApp();
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ============================================================
+   AUTH
+============================================================ */
+function fillLogin(u,p){document.getElementById('lu').value=u;document.getElementById('lp').value=p;}
+
+function doLogin(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value.trim();
+  const acc=ACCOUNTS[u];
+  if(!acc||acc.pw!==p){
+    const el=document.getElementById('lerr');
+    el.style.display='block';
+    setTimeout(()=>el.style.display='none',3000);
+    return;
+  }
+  currentUser={...acc,username:u};
+  saveSession(u);
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  initApp();
+  logActivity(u+' masuk ke sistem',acc.kelompok||'Super');
+}
+
+['lu','lp'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();}));
+
+function doLogout(){
+  if(!confirm('Yakin ingin keluar?'))return;
+  logActivity(currentUser.username+' keluar dari sistem',currentUser.kelompok||'Super');
+  clearSession();
+  currentUser=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('lu').value='';document.getElementById('lp').value='';
+  Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  charts={};
+}
+
+/* ============================================================
+   REFRESH
+============================================================ */
+function doRefresh(){
+  const btn=document.querySelector('.refresh-btn');
+  btn.classList.add('spinning');
+  loadDB();
+  setTimeout(()=>{
+    updateAll();
+    if(currentUser&&currentUser.role==='super'){initSuperCharts();renderActivityLog();renderSuperPtmHistory();}
+    if(currentUser&&currentUser.role==='group'){updateGroupHome();setTimeout(updateGroupChart,100);}
+    btn.classList.remove('spinning');
+    showToast('🔄','Data diperbarui!');
+  },600);
+}
+
+/* ============================================================
+   ACTIVITY LOG
+============================================================ */
+function logActivity(action,kelompok){
+  DB.activityLog.unshift({id:Date.now(),action,kelompok,admin:currentUser?currentUser.username:'?',time:new Date().toLocaleString('id-ID')});
+  if(DB.activityLog.length>100)DB.activityLog=DB.activityLog.slice(0,100);
+  saveDB();
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+function initApp(){
+  const now=new Date();
+  document.getElementById('tbDate').textContent=now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  buildSidebar();buildTopbar();
+  if(currentUser.role==='super'){
+    showPage('superhome');
+    initSuperCharts();
+    const m=now.getMonth(),y=now.getFullYear();
+    document.getElementById('absBulan').value=m;
+    document.getElementById('absTahun').value=y;
+  }else{
+    setupGroupAdmin();
+    showPage('grouphome');
+    initGroupChart();
+    const m=now.getMonth(),y=now.getFullYear();
+    document.getElementById('gaBulan').value=m;
+    document.getElementById('gaTahun').value=y;
+    document.getElementById('gaAbsMonth').value=m;
+    document.getElementById('gaAbsYear').value=y;
+  }
+  updateAll();
+}
+
+function setupGroupAdmin(){
+  const k=currentUser.kelompok;
+  document.getElementById('gmTempat').value=k;
+  document.getElementById('ga-sub').textContent='Input kehadiran siswa '+k;
+  document.getElementById('gm-sub').textContent='Data siswa '+k;
+  document.getElementById('dap-sub').textContent='Struktur dapukan '+k;
+  document.getElementById('gdok-sub').textContent='Galeri foto kegiatan '+k;
+  const btnCls=k==='Sukamulya 1'?'btn-s1':k==='Sukamulya 2'?'btn-s2':'btn-s3';
+  document.getElementById('gm-addBtn').className='btn '+btnCls;
+  document.getElementById('ga-addBtn').className='btn '+btnCls;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+function buildSidebar(){
+  const sb=document.getElementById('sidebar');
+  const k=currentUser.kelompok;
+  sb.className='sidebar '+(currentUser.role==='super'?'sidebar-super':k==='Sukamulya 1'?'sidebar-s1':k==='Sukamulya 2'?'sidebar-s2':'sidebar-s3');
+  const tagColor=currentUser.role==='super'?'background:rgba(201,168,76,.15);color:var(--gold)':k==='Sukamulya 1'?'background:rgba(3,105,161,.2);color:var(--s1c3)':k==='Sukamulya 2'?'background:rgba(124,58,237,.2);color:var(--s2c3)':'background:rgba(4,120,87,.2);color:var(--s3c3)';
+  const roleLabel=currentUser.role==='super'?'👑 Super Admin':'📋 '+k;
+  const emoji=currentUser.role==='super'?'🕌':k==='Sukamulya 1'?'🔵':k==='Sukamulya 2'?'🟣':'🟢';
+  document.getElementById('sbHead').innerHTML=`<div class="sb-badge-ring" style="${currentUser.role==='super'?'border-color:rgba(201,168,76,.3)':''}">${emoji}</div><div class="sb-role-tag" style="${tagColor}">${roleLabel}</div><div class="sb-org">Muda Mudi<br>Purwakarta 1</div><div class="sb-sub">LDII · Sistem Absensi</div>`;
+  const nc=currentUser.role==='super'?'ni-super':k==='Sukamulya 1'?'ni-s1':k==='Sukamulya 2'?'ni-s2':'ni-s3';
+  let nav='';
+  if(currentUser.role==='super'){
+    nav=`<div class="sb-sec">Utama</div>
+    <div class="ni ${nc}" onclick="showPage('superhome')"><span class="ni-icon">🏠</span>Home MuMi</div>
+    <div class="sb-sec">Data</div>
+    <div class="ni ${nc}" onclick="showPage('manusia')"><span class="ni-icon">👤</span>Data Manusia</div>
+    <div class="ni ${nc}" onclick="showPage('kelompok')"><span class="ni-icon">👥</span>Kelompok</div>
+    <div class="ni ${nc}" onclick="showPage('absensi')"><span class="ni-icon">📋</span>Pertemuan & Absensi</div>
+    <div class="sb-sec">Laporan</div>
+    <div class="ni ${nc}" onclick="showPage('kendala')"><span class="ni-icon">⚠️</span>Kendala</div>
+    <div class="ni ${nc}" onclick="showPage('solusi')"><span class="ni-icon">💡</span>Solusi & Saran</div>
+    <div class="ni ${nc}" onclick="showPage('tersimpan')"><span class="ni-icon">🗄️</span>Data Tersimpan <span class="ni-badge" id="savedBadge">0</span></div>
+    <div class="sb-sec">Organisasi</div>
+    <div class="ni ${nc}" onclick="showPage('struktur')"><span class="ni-icon">🏛️</span>Struktur</div>
+    <div class="ni ${nc}" onclick="showPage('dokumentasi')"><span class="ni-icon">📸</span>Dokumentasi</div>`;
+  }else{
+    nav=`<div class="sb-sec">Kelompok Saya</div>
+    <div class="ni ${nc}" onclick="showPage('grouphome')"><span class="ni-icon">🏠</span>Home ${k}</div>
+    <div class="ni ${nc}" onclick="showPage('gmanusia')"><span class="ni-icon">👤</span>Data Siswa</div>
+    <div class="ni ${nc}" onclick="showPage('gabsensi')"><span class="ni-icon">📋</span>Pertemuan & Absensi</div>
+    <div class="sb-sec">Laporan</div>
+    <div class="ni ${nc}" onclick="showPage('gkendala')"><span class="ni-icon">⚠️</span>Kendala</div>
+    <div class="ni ${nc}" onclick="showPage('gsolusi')"><span class="ni-icon">💡</span>Saran</div>
+    <div class="sb-sec">Organisasi</div>
+    <div class="ni ${nc}" onclick="showPage('dapukan')"><span class="ni-icon">🤲</span>Dapukan</div>
+    <div class="ni ${nc}" onclick="showPage('gdokumentasi')"><span class="ni-icon">📸</span>Dokumentasi</div>`;
+  }
+  document.getElementById('sbNav').innerHTML=nav;
+  document.getElementById('sbFoot').innerHTML=`<div>Login: <strong style="color:rgba(255,255,255,.6)">${currentUser.username}</strong></div><div class="logout-ni" onclick="doLogout()">🚪 Keluar</div>`;
+}
+
+function buildTopbar(){
+  const chip=document.getElementById('tbChip');
+  const r=currentUser.role,k=currentUser.kelompok;
+  chip.className='topbar-admin-chip '+(r==='super'?'chip-super':k==='Sukamulya 1'?'chip-s1':k==='Sukamulya 2'?'chip-s2':'chip-s3');
+  chip.innerHTML=(r==='super'?'👑':'📋')+' '+currentUser.label;
+}
+
+/* ============================================================
+   PAGE NAVIGATION
+============================================================ */
+const PAGE_TITLES={
+  superhome:'HOME MUMI PURWAKARTA 1',manusia:'DATA MANUSIA',kelompok:'KELOMPOK',
+  absensi:'PERTEMUAN & ABSENSI',kendala:'KENDALA',solusi:'SOLUSI & SARAN',tersimpan:'DATA TERSIMPAN',
+  struktur:'STRUKTUR KEPENGURUSAN',dokumentasi:'DOKUMENTASI KEGIATAN',
+  grouphome:'HOME KELOMPOK',gmanusia:'DATA SISWA',gabsensi:'PERTEMUAN & ABSENSI',
+  gkendala:'KENDALA',gsolusi:'SARAN',dapukan:'DAPUKAN',gdokumentasi:'DOKUMENTASI KEGIATAN'
+};
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('p-'+id);
+  if(pg)pg.classList.add('active');
+  document.querySelectorAll('.ni').forEach(n=>{const oc=n.getAttribute('onclick');if(oc&&oc.includes(`'${id}'`))n.classList.add('active');});
+  document.getElementById('tbTitle').textContent=PAGE_TITLES[id]||id.toUpperCase();
+  updateAll();
+  if(id==='superhome'){setTimeout(updateSuperCharts,100);renderActivityLog();}
+  if(id==='grouphome'){updateGroupHome();setTimeout(updateGroupChart,100);}
+  if(id==='absensi'){loadAbsensiForm();renderSuperPtmHistory();}
+  if(id==='gabsensi'){loadGAbsensiForm();renderGAbsHistory();}
+  if(id==='kendala')renderKendala();
+  if(id==='solusi')renderSolusi();
+  if(id==='gkendala')renderGKendala();
+  if(id==='gsolusi')renderGSolusi();
+  if(id==='tersimpan')renderSaved();
+  if(id==='manusia')renderStudents('super');
+  if(id==='gmanusia')renderStudents('group');
+  if(id==='struktur'){buildDots();updateSlides();}
+  if(id==='kelompok'){renderSuperPtmHistory();updateGroupStats();}
+  if(id==='dapukan')renderDapukan();
+  if(id==='dokumentasi')renderFotos('super');
+  if(id==='gdokumentasi')renderFotos('group');
+}
+
+/* ============================================================
+   STATS
+============================================================ */
+function getSStats(sId){
+  let h=0,s=0,i=0,a=0;
+  for(const key in DB.absensi){const r=DB.absensi[key];if(r[sId]){const st=r[sId].status;if(st==='hadir')h++;else if(st==='sakit')s++;else if(st==='izin')i++;else if(st==='alfa')a++;}}
+  return{h,s,i,a};
+}
+function getGroupPertemuan(k){return DB.pertemuan.filter(p=>p.kelompok===k).length;}
+function getGroupStats(k){
+  const students=DB.students.filter(s=>s.tempat===k);
+  let h=0,s=0,i=0,a=0;
+  students.forEach(st=>{const ss=getSStats(st.id);h+=ss.h;s+=ss.s;i+=ss.i;a+=ss.a;});
+  const ptm=getGroupPertemuan(k);
+  const total=students.length*ptm;
+  const pct=total>0?Math.round((h/total)*100):0;
+  return{h,s,i,a,pct,ptm,siswa:students.length};
+}
+
+function updateAll(){
+  updateSuperStats();updateGroupStats();
+  if(currentUser&&currentUser.role==='group')updateGroupHome();
+  const sb=document.getElementById('savedBadge');
+  if(sb)sb.textContent=DB.savedReports.length;
+}
+
+function updateSuperStats(){
+  if(currentUser&&currentUser.role!=='super')return;
+  const s1=getGroupStats('Sukamulya 1'),s2=getGroupStats('Sukamulya 2'),s3=getGroupStats('Sukamulya 3');
+  const allH=s1.h+s2.h+s3.h,allS=s1.s+s2.s+s3.s,allI=s1.i+s2.i+s3.i,allA=s1.a+s2.a+s3.a;
+  const total=DB.students.length,allPtm=DB.pertemuan.length;
+  const allTot=s1.siswa*s1.ptm+s2.siswa*s2.ptm+s3.siswa*s3.ptm;
+  const avg=allTot>0?Math.round((allH/allTot)*100):0;
+  setEl('sh-pct',avg+'%');setEl('sh-ptm',allPtm);setEl('sh-siswa',total);
+  setEl('th-hadir',allH);setEl('th-sakit',allS);setEl('th-izin',allI);setEl('th-alfa',allA);
+  const now=new Date();
+  setEl('sh-bln',now.toLocaleDateString('id-ID',{month:'long'}));setEl('sh-thn',now.getFullYear());
+  const tbody=document.getElementById('sh-tbody');if(!tbody)return;
+  if(!DB.students.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:#94a3b8">Belum ada data</td></tr>';return;}
+  tbody.innerHTML=DB.students.map((s,i)=>{
+    const ss=getSStats(s.id);const pts=getGroupPertemuan(s.tempat);const pct=pts>0?Math.round((ss.h/pts)*100):0;
+    const col=s.tempat==='Sukamulya 1'?'var(--s1c)':s.tempat==='Sukamulya 2'?'var(--s2c)':'var(--s3c)';
+    return`<tr><td>${i+1}</td><td><div style="display:flex;align-items:center;gap:7px"><div class="mavatar" style="background:${col}">${s.nama[0]}</div><strong>${s.nama}</strong></div></td><td><span style="color:${col};font-weight:700">${s.tempat}</span></td><td><span class="badge bh">${ss.h}</span></td><td><span class="badge bs">${ss.s}</span></td><td><span class="badge bi">${ss.i}</span></td><td><span class="badge ba">${ss.a}</span></td><td><strong style="color:${col}">${pct}%</strong></td></tr>`;
+  }).join('');
+}
+
+function updateGroupStats(){
+  ['Sukamulya 1','Sukamulya 2','Sukamulya 3'].forEach((k,idx)=>{
+    const p=['s1','s2','s3'][idx];const st=getGroupStats(k);
+    setEl(`gcs${idx+1}-siswa`,st.siswa);setEl(`gcs${idx+1}-hadir`,st.pct+'%');
+    setEl(`gcs${idx+1}-ptm`,st.ptm);setEl(`gcs${idx+1}-pct`,st.pct+'%');
+    setTimeout(()=>{const b=document.getElementById(`gcs${idx+1}-bar`);if(b)b.style.width=st.pct+'%';},200);
+  });
+}
+
+function updateGroupHome(){
+  if(!currentUser||currentUser.role!=='group')return;
+  const k=currentUser.kelompok,st=getGroupStats(k);
+  const now=new Date();
+  const col=['sc-s1','sc-s2','sc-s3'][['Sukamulya 1','Sukamulya 2','Sukamulya 3'].indexOf(k)];
+  ['gh-sc1','gh-sc2','gh-sc3','gh-sc4'].forEach(id=>{const el=document.getElementById(id);if(el)el.className='scard '+col;});
+  setEl('gh-title','🏠 Home '+k);setEl('gh-sub','Rekap kelompok '+k);
+  setEl('gh-pct',st.pct+'%');setEl('gh-ptm',st.ptm);setEl('gh-siswa',st.siswa);
+  setEl('gh-hadir',st.h);setEl('gh-sakit',st.s);setEl('gh-izin',st.i);setEl('gh-alfa',st.a);
+  setEl('gh-bln',now.toLocaleDateString('id-ID',{month:'long'}));setEl('gh-thn',now.getFullYear());
+  const students=DB.students.filter(s=>s.tempat===k);
+  const tbody=document.getElementById('gh-tbody');if(!tbody)return;
+  if(!students.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px;color:#94a3b8">Belum ada siswa</td></tr>';return;}
+  tbody.innerHTML=students.map(s=>{
+    const ss=getSStats(s.id);const pct=st.ptm>0?Math.round((ss.h/st.ptm)*100):0;
+    const col2=k==='Sukamulya 1'?'var(--s1c)':k==='Sukamulya 2'?'var(--s2c)':'var(--s3c)';
+    return`<tr><td><div style="display:flex;align-items:center;gap:7px"><div class="mavatar" style="background:${col2}">${s.nama[0]}</div><strong>${s.nama}</strong></div></td><td><span class="badge bh">${ss.h}</span></td><td><span class="badge bs">${ss.s}</span></td><td><span class="badge bi">${ss.i}</span></td><td><span class="badge ba">${ss.a}</span></td><td><strong style="color:${col2}">${pct}%</strong></td></tr>`;
+  }).join('');
+}
+
+function setEl(id,val){const el=document.getElementById(id);if(el)el.textContent=val;}
+
+/* ============================================================
+   CHARTS
+============================================================ */
+function initSuperCharts(){
+  const mk=(id,type,data,opts={})=>{
+    const ctx=document.getElementById(id);if(!ctx)return null;
+    if(charts[id]){try{charts[id].destroy();}catch(e){}}
+    return charts[id]=new Chart(ctx.getContext('2d'),{type,data,options:{responsive:true,maintainAspectRatio:false,...opts}});
+  };
+  charts['kelompok']=mk('ch-kelompok','doughnut',{labels:['Sukamulya 1','Sukamulya 2','Sukamulya 3'],datasets:[{data:[1,1,1],backgroundColor:['#0369A1','#7C3AED','#047857'],borderWidth:0,hoverOffset:8}]},{cutout:'65%',plugins:{legend:{display:false}}});
+  charts['status']=mk('ch-status','pie',{labels:['Hadir','Sakit','Izin','Alfa'],datasets:[{data:[1,0,0,0],backgroundColor:['#16A34A','#D97706','#2563EB','#DC2626'],borderWidth:0,hoverOffset:8}]},{plugins:{legend:{display:false}}});
+  charts['siswa']=mk('ch-siswa','bar',{labels:['Sukamulya 1','Sukamulya 2','Sukamulya 3'],datasets:[{data:[0,0,0],backgroundColor:['#0369A1','#7C3AED','#047857'],borderRadius:8,borderSkipped:false}]},{plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{stepSize:1}},x:{grid:{display:false}}}});
+  updateSuperCharts();
+}
+function updateSuperCharts(){
+  const s1=getGroupStats('Sukamulya 1'),s2=getGroupStats('Sukamulya 2'),s3=getGroupStats('Sukamulya 3');
+  if(charts['kelompok']){charts['kelompok'].data.datasets[0].data=[s1.pct||1,s2.pct||1,s3.pct||1];charts['kelompok'].update();}
+  const allH=s1.h+s2.h+s3.h,allS=s1.s+s2.s+s3.s,allI=s1.i+s2.i+s3.i,allA=s1.a+s2.a+s3.a;
+  if(charts['status']){charts['status'].data.datasets[0].data=[allH||1,allS,allI,allA];charts['status'].update();}
+  if(charts['siswa']){charts['siswa'].data.datasets[0].data=[s1.siswa,s2.siswa,s3.siswa];charts['siswa'].update();}
+}
+function initGroupChart(){
+  const ctx=document.getElementById('gh-chart1');if(!ctx)return;
+  if(charts['gh1'])try{charts['gh1'].destroy();}catch(e){}
+  charts['gh1']=new Chart(ctx.getContext('2d'),{type:'doughnut',data:{labels:['Hadir','Sakit','Izin','Alfa'],datasets:[{data:[1,0,0,0],backgroundColor:['#16A34A','#D97706','#2563EB','#DC2626'],borderWidth:0,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
+  updateGroupChart();
+}
+function updateGroupChart(){
+  if(!currentUser||!charts['gh1'])return;
+  const st=getGroupStats(currentUser.kelompok);
+  charts['gh1'].data.datasets[0].data=[st.h||1,st.s,st.i,st.a];charts['gh1'].update();
+}
+
+/* ============================================================
+   STUDENTS
+============================================================ */
+function addStudent(mode){
+  let nama,usia,jk,status,tempat,tempatL,tglL,foto;
+  if(mode==='super'){
+    nama=document.getElementById('mNama').value.trim();usia=document.getElementById('mUsia').value.trim();
+    jk=document.getElementById('mJK').value;status=document.getElementById('mStatus').value;
+    tempat=document.getElementById('mTempat').value;tempatL=document.getElementById('mTempatL').value.trim();
+    tglL=document.getElementById('mTglL').value;foto=document.getElementById('ppData').value;
+  }else{
+    nama=document.getElementById('gmNama').value.trim();usia=document.getElementById('gmUsia').value.trim();
+    jk=document.getElementById('gmJK').value;status=document.getElementById('gmStatus').value;
+    tempat=currentUser.kelompok;tempatL=document.getElementById('gmTempatL').value.trim();
+    tglL=document.getElementById('gmTglL').value;foto=document.getElementById('gppData').value;
+  }
+  if(!nama){showToast('❌','Nama wajib diisi!');return;}
+  if(!tempat){showToast('❌','Pilih Tempat Sambung!');return;}
+  const s={id:Date.now(),nama,usia:usia?usia+' Tahun':'',jk,status,tempat,tempatL,tglL,foto};
+  DB.students.push(s);saveDB();
+  logActivity('Menambahkan siswa: '+nama,tempat);
+  updateAll();updateSuperCharts();updateGroupChart();
+  showToast('✅','Siswa "'+nama+'" ditambahkan ke '+tempat);
+  if(mode==='super'){['mNama','mUsia','mTempatL','mTglL'].forEach(id=>document.getElementById(id).value='');document.getElementById('mTempat').value='';document.getElementById('mJK').value='';document.getElementById('mStatus').value='';document.getElementById('ppPreview').innerHTML='👤';document.getElementById('ppData').value='';}
+  else{['gmNama','gmUsia','gmTempatL','gmTglL'].forEach(id=>document.getElementById(id).value='');document.getElementById('gmJK').value='';document.getElementById('gmStatus').value='';document.getElementById('gppPreview').innerHTML='👤';document.getElementById('gppData').value='';}
+  renderStudents(mode);
+}
+
+function renderStudents(mode){
+  const isS=mode==='super';
+  const search=isS?(document.getElementById('mSearch')||{value:''}).value.toLowerCase():(document.getElementById('gmSearch')||{value:''}).value.toLowerCase();
+  const filter=isS?((document.getElementById('mFilter')||{value:''}).value):currentUser.kelompok;
+  const tbody=document.getElementById(isS?'mTbody':'gmTbody');if(!tbody)return;
+  let students=DB.students.filter(s=>{const ms=s.nama.toLowerCase().includes(search);const mf=!filter||s.tempat===filter;return ms&&mf;});
+  setEl(isS?'mCount':'gmCount',students.length);
+  if(!students.length){tbody.innerHTML=`<tr><td colspan="${isS?9:8}" style="text-align:center;padding:24px;color:#94a3b8">Tidak ada data</td></tr>`;return;}
+  tbody.innerHTML=students.map((s,i)=>{
+    const col=s.tempat==='Sukamulya 1'?'var(--s1c)':s.tempat==='Sukamulya 2'?'var(--s2c)':'var(--s3c)';
+    const tgl=s.tglL?new Date(s.tglL).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-';
+    const fotoH=s.foto?`<img src="${s.foto}" style="width:30px;height:30px;border-radius:50%;object-fit:cover">`:`<div class="mavatar" style="background:${col}">${s.nama[0]}</div>`;
+    const jkBadge=s.jk?`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${s.jk==='Laki-laki'?'rgba(37,99,235,.1)':'rgba(236,72,153,.1)'};color:${s.jk==='Laki-laki'?'#1D4ED8':'#BE185D'}">${s.jk}</span>`:'-';
+    const stBadge=s.status?`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(201,168,76,.15);color:var(--gold-dk)">${s.status}</span>`:'-';
+    if(isS)return`<tr><td>${i+1}</td><td>${fotoH}</td><td><strong>${s.nama}</strong></td><td>${s.usia||'-'}</td><td>${jkBadge}</td><td>${stBadge}</td><td><span style="color:${col};font-weight:700">${s.tempat}</span></td><td style="font-size:11px">${s.tempatL||'-'}, ${tgl}</td><td><button class="btn btn-danger btn-sm" onclick="delStudent(${s.id})">🗑️</button></td></tr>`;
+    else return`<tr><td>${i+1}</td><td>${fotoH}</td><td><strong>${s.nama}</strong></td><td>${s.usia||'-'}</td><td>${jkBadge}</td><td>${stBadge}</td><td style="font-size:11px">${s.tempatL||'-'}, ${tgl}</td><td><button class="btn btn-danger btn-sm" onclick="delStudent(${s.id})">🗑️</button></td></tr>`;
+  }).join('');
+}
+
+function delStudent(id){
+  const s=DB.students.find(st=>st.id===id);
+  if(!s||!confirm('Hapus siswa ini?'))return;
+  DB.students=DB.students.filter(st=>st.id!==id);saveDB();logActivity('Menghapus siswa: '+s.nama,s.tempat);
+  updateAll();updateSuperCharts();updateGroupChart();renderStudents(currentUser.role==='super'?'super':'group');showToast('🗑️','Siswa dihapus');
+}
+
+function previewPP(input,previewId,dataId){
+  const file=input.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{document.getElementById(previewId).innerHTML=`<img src="${e.target.result}" alt="foto">`;document.getElementById(dataId).value=e.target.result;};
+  r.readAsDataURL(file);
+}
+
+/* ============================================================
+   PERTEMUAN — WEEKLY STRUCTURE
+============================================================ */
+function addPertemuan(mode){
+  const isS=mode==='super';
+  const kelompok=isS?document.getElementById('absKelompok').value:currentUser.kelompok;
+  const date=document.getElementById(isS?'absDate':'gaDate').value;
+  const ket=document.getElementById(isS?'absKet':'gaKet').value.trim();
+  const month=parseInt(document.getElementById(isS?'absBulan':'gaBulan').value);
+  const year=parseInt(document.getElementById(isS?'absTahun':'gaTahun').value);
+  const week=parseInt(document.getElementById(isS?'absWeek':'gaWeek').value);
+  if(!date){showToast('❌','Pilih tanggal!');return;}
+  if(DB.pertemuan.find(p=>p.kelompok===kelompok&&p.date===date)){showToast('⚠️','Pertemuan sudah ada!');return;}
+  DB.pertemuan.push({id:Date.now(),kelompok,date,ket,month,year,week});
+  saveDB();logActivity('Menambah pertemuan '+date+' ('+WEEK_LABELS[week]+')',kelompok);
+  showToast('📅','Pertemuan '+date+' ditambahkan! Cek di menu Pertemuan.');
+  if(isS){loadAbsensiForm();renderSuperPtmHistory();}
+  else{loadGAbsensiForm();renderGAbsHistory();}
+  updateAll();
+}
+
+function loadAbsensiForm(){
+  const kelompok=document.getElementById('absKelompok').value;
+  const month=parseInt(document.getElementById('absBulan').value);
+  const year=parseInt(document.getElementById('absTahun').value);
+  const ptms=DB.pertemuan.filter(p=>p.kelompok===kelompok&&p.month===month&&p.year===year);
+  const students=DB.students.filter(s=>s.tempat===kelompok);
+  const card=document.getElementById('absFormCard');
+  if(!ptms.length||!students.length){card.style.display='none';return;}
+  card.style.display='block';
+  document.getElementById('absFormTitle').textContent=kelompok+' — '+MONTHS[month]+' '+year;
+  renderWeeklyAbsForm('absFormContent',students,ptms,kelompok);
+}
+
+function loadGAbsensiForm(){
+  const kelompok=currentUser.kelompok;
+  const month=parseInt(document.getElementById('gaAbsMonth').value||document.getElementById('gaBulan').value);
+  const year=parseInt(document.getElementById('gaAbsYear').value||document.getElementById('gaTahun').value);
+  const ptms=DB.pertemuan.filter(p=>p.kelompok===kelompok&&p.month===month&&p.year===year);
+  const students=DB.students.filter(s=>s.tempat===kelompok);
+  const el=document.getElementById('gaSessionList');
+  if(!ptms.length||!students.length){
+    el.innerHTML='<div style="color:#94a3b8;font-size:13px">Belum ada pertemuan untuk bulan ini. Tambahkan pertemuan terlebih dahulu.</div>';
+    return;
+  }
+  // Group by week
+  const byWeek={};
+  ptms.forEach(p=>{if(!byWeek[p.week])byWeek[p.week]=[];byWeek[p.week].push(p);});
+  let html='';
+  Object.keys(byWeek).sort().forEach(w=>{
+    const weekPtms=byWeek[w];
+    const wLabel=WEEK_LABELS[w]||'Minggu ke-'+w;
+    html+=`<div class="week-acc">
+      <div class="week-acc-head" onclick="toggleAcc(this)">
+        <span>📅 ${wLabel} — ${weekPtms.map(p=>fmtDate(p.date)).join(', ')}</span>
+        <span>▼</span>
+      </div>
+      <div class="week-acc-body">`;
+    weekPtms.forEach(p=>{
+      html+=`<div class="abs-session" style="margin-bottom:10px">
+        <div class="abs-session-head" onclick="toggleAcc(this)">
+          <span>📌 ${fmtDate(p.date)} ${p.ket?'— '+p.ket:''}</span>
+          <span>▼</span>
+        </div>
+        <div class="abs-session-body">
+          <div class="abs-wrap"><table class="abs-table"><thead><tr><th style="text-align:left">Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th></tr></thead><tbody>`;
+      students.forEach(s=>{
+        const key=kelompok+'_'+p.date;
+        const cur=(DB.absensi[key]&&DB.absensi[key][s.id])?DB.absensi[key][s.id].status:'';
+        html+=`<tr><td><strong>${s.nama}</strong></td>${['hadir','sakit','izin','alfa'].map(st=>`<td><label class="rs-label rs-${st[0]} ${cur===st?'sel':''}" style="display:flex;justify-content:center"><input type="radio" name="abs_${s.id}_${p.id}" value="${st}" ${cur===st?'checked':''} onchange="recAbsensi('${kelompok}','${p.date}',${s.id},'${st}',this)">${st.charAt(0).toUpperCase()}</label></td>`).join('')}</tr>`;
+      });
+      html+=`</tbody></table></div>
+          <div class="flex-row mt-3">
+            <button class="btn btn-navy btn-sm" onclick="saveAbsensi('group')">💾 Simpan</button>
+            <button class="btn btn-danger btn-sm" onclick="delPertemuan(${p.id})">🗑️ Hapus Pertemuan</button>
+          </div>
+        </div>
+      </div>`;
+    });
+    html+='</div></div>';
+  });
+  el.innerHTML=html;
+}
+
+function toggleAcc(head){
+  const body=head.nextElementSibling;
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  head.querySelector('span:last-child').textContent=isOpen?'▼':'▲';
+}
+
+function renderWeeklyAbsForm(containerId,students,ptms,kelompok){
+  const byWeek={};
+  ptms.forEach(p=>{if(!byWeek[p.week])byWeek[p.week]=[];byWeek[p.week].push(p);});
+  let html='';
+  Object.keys(byWeek).sort().forEach(w=>{
+    const weekPtms=byWeek[w];
+    html+=`<div class="week-acc" style="margin-bottom:12px"><div class="week-acc-head" onclick="toggleAcc(this)"><span>📅 ${WEEK_LABELS[w]||'Minggu ke-'+w}</span><span>▼</span></div><div class="week-acc-body">`;
+    weekPtms.forEach(p=>{
+      html+=`<div style="margin-bottom:12px"><strong style="font-size:12px">📌 ${fmtDate(p.date)} ${p.ket?'— '+p.ket:''}</strong><div class="abs-wrap" style="margin-top:8px"><table class="abs-table"><thead><tr><th style="text-align:left">Nama</th>${weekPtms.length>1?`<th style="text-align:center;min-width:120px">${fmtDate(p.date)}</th>`:'<th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th>'}</tr></thead><tbody>`;
+      students.forEach(s=>{
+        const key=kelompok+'_'+p.date;const cur=(DB.absensi[key]&&DB.absensi[key][s.id])?DB.absensi[key][s.id].status:'';
+        html+=`<tr><td><div style="display:flex;align-items:center;gap:7px"><div class="mavatar" style="background:${s.tempat==='Sukamulya 1'?'var(--s1c)':s.tempat==='Sukamulya 2'?'var(--s2c)':'var(--s3c)'}">${s.nama[0]}</div>${s.nama}</div></td><td><div class="radio-set">${['hadir','sakit','izin','alfa'].map(st=>`<label class="rs-label rs-${st[0]} ${cur===st?'sel':''}"><input type="radio" name="abs_${s.id}_${p.id}" value="${st}" ${cur===st?'checked':''} onchange="recAbsensi('${kelompok}','${p.date}',${s.id},'${st}',this)">${st.charAt(0).toUpperCase()}</label>`).join('')}</div></td></tr>`;
+      });
+      html+='</tbody></table></div></div>';
+    });
+    html+='</div></div>';
+  });
+  document.getElementById(containerId).innerHTML=html||'<div style="color:#94a3b8">Belum ada pertemuan</div>';
+}
+
+function recAbsensi(kelompok,date,studentId,status,el){
+  const key=kelompok+'_'+date;
+  if(!DB.absensi[key])DB.absensi[key]={};
+  DB.absensi[key][studentId]={status};
+  el.closest('td').querySelectorAll('.rs-label').forEach(l=>l.classList.remove('sel'));
+  el.closest('label').classList.add('sel');
+  saveDB();
+}
+
+function saveAbsensi(){saveDB();updateAll();updateSuperCharts();updateGroupChart();logActivity('Menyimpan absensi',currentUser.kelompok||'Super');showToast('💾','Absensi berhasil disimpan!');}
+
+function selesaiBulan(mode){
+  const isS=mode==='super';
+  const kelompok=isS?document.getElementById('absKelompok').value:currentUser.kelompok;
+  const month=parseInt(document.getElementById(isS?'absBulan':'gaBulan').value);
+  const year=parseInt(document.getElementById(isS?'absTahun':'gaTahun').value);
+  const report={id:Date.now(),kelompok,month,year,monthName:MONTHS[month],savedAt:new Date().toISOString(),stats:getGroupStats(kelompok),students:DB.students.filter(s=>s.tempat===kelompok).map(s=>({...s,...getSStats(s.id)}))};
+  DB.savedReports.push(report);saveDB();
+  logActivity('Selesai Bulan '+MONTHS[month]+' '+year,kelompok);updateAll();
+  showToast('✅','Selesai Bulan '+MONTHS[month]+' '+year+'! Laporan tersimpan.');
+}
+
+function renderSuperPtmHistory(){
+  const el=document.getElementById('superPtmHistory');
+  if(!el)return;
+  if(!DB.pertemuan.length){el.innerHTML='<div style="color:#94a3b8;text-align:center;padding:20px">Belum ada pertemuan</div>';return;}
+  // Group by kelompok then by month-year
+  const grouped={};
+  DB.pertemuan.forEach(p=>{
+    const key=p.kelompok;
+    if(!grouped[key])grouped[key]={};
+    const mkey=MONTHS[p.month]+' '+p.year;
+    if(!grouped[key][mkey])grouped[key][mkey]=[];
+    grouped[key][mkey].push(p);
+  });
+  let html='';
+  Object.keys(grouped).forEach(k=>{
+    const col=k==='Sukamulya 1'?'var(--s1c)':k==='Sukamulya 2'?'var(--s2c)':'var(--s3c)';
+    html+=`<div style="margin-bottom:18px"><div style="font-family:Cinzel,serif;font-size:13px;font-weight:700;color:${col};margin-bottom:10px;padding:8px 14px;background:rgba(0,0,0,.04);border-radius:8px;border-left:3px solid ${col}">📍 ${k}</div>`;
+    Object.keys(grouped[k]).forEach(mkey=>{
+      const ptms=grouped[k][mkey];
+      html+=`<div class="month-section"><div class="month-header"><span>📅 ${mkey}</span><span style="font-size:11px;color:#64748b">${ptms.length} pertemuan</span></div>`;
+      // Group by week within month
+      const byWeek={};ptms.forEach(p=>{if(!byWeek[p.week||1])byWeek[p.week||1]=[];byWeek[p.week||1].push(p);});
+      Object.keys(byWeek).sort().forEach(w=>{
+        html+=`<div style="padding:8px 14px;background:#f8fafc;border-radius:8px;margin-bottom:6px"><div style="font-weight:700;font-size:11px;color:#64748b;margin-bottom:6px">${WEEK_LABELS[w]||'Minggu ke-'+w}</div>`;
+        byWeek[w].forEach(p=>{
+          html+=`<div class="di" style="padding:10px 14px;margin-bottom:5px"><div class="di-icon" style="width:34px;height:34px">📌</div><div class="di-info"><div class="di-name">${fmtDate(p.date)}</div><div class="di-meta">${p.ket||'Tidak ada keterangan'}</div></div><button class="btn btn-danger btn-sm" onclick="delPertemuan(${p.id})">🗑️</button></div>`;
+        });
+        html+='</div>';
+      });
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+function renderGAbsHistory(){
+  const kelompok=currentUser.kelompok;
+  const el=document.getElementById('gaHistory');if(!el)return;
+  const ptms=DB.pertemuan.filter(p=>p.kelompok===kelompok);
+  if(!ptms.length){el.innerHTML='<div style="color:#94a3b8;font-size:13px">Belum ada pertemuan</div>';return;}
+  const byMonth={};
+  ptms.forEach(p=>{const mk=MONTHS[p.month]+' '+p.year;if(!byMonth[mk])byMonth[mk]=[];byMonth[mk].push(p);});
+  let html='';
+  Object.keys(byMonth).forEach(mk=>{
+    html+=`<div class="month-section"><div class="month-header"><span>📅 ${mk}</span><span style="font-size:11px;color:#64748b">${byMonth[mk].length} pertemuan</span></div>`;
+    const byWeek={};byMonth[mk].forEach(p=>{if(!byWeek[p.week||1])byWeek[p.week||1]=[];byWeek[p.week||1].push(p);});
+    Object.keys(byWeek).sort().forEach(w=>{
+      html+=`<div class="week-acc" style="margin-bottom:8px"><div class="week-acc-head" onclick="toggleAcc(this)"><span>${WEEK_LABELS[w]||'Minggu ke-'+w} (${byWeek[w].length} pertemuan)</span><span>▼</span></div><div class="week-acc-body">`;
+      byWeek[w].forEach(p=>{html+=`<div class="di" style="padding:10px 14px;margin-bottom:5px"><div class="di-icon" style="width:34px;height:34px">📌</div><div class="di-info"><div class="di-name">${fmtDate(p.date)}</div><div class="di-meta">${p.ket||'Tidak ada keterangan'}</div></div><button class="btn btn-danger btn-sm" onclick="delPertemuan(${p.id})">🗑️</button></div>`;});
+      html+='</div></div>';
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+function delPertemuan(id){
+  if(!confirm('Hapus pertemuan ini?'))return;
+  DB.pertemuan=DB.pertemuan.filter(p=>p.id!==id);saveDB();
+  if(currentUser.role==='super'){loadAbsensiForm();renderSuperPtmHistory();}else{loadGAbsensiForm();renderGAbsHistory();}
+  updateAll();showToast('🗑️','Pertemuan dihapus');
+}
+
+/* ============================================================
+   KENDALA & SOLUSI
+============================================================ */
+function addKendala(){const text=document.getElementById('kText').value.trim();if(!text){showToast('❌','Isi uraian!');return;}DB.kendala.push({id:Date.now(),bulan:document.getElementById('kBulan').value,kelompok:document.getElementById('kKelompok').value,text,admin:currentUser.username,time:new Date().toLocaleDateString('id-ID')});saveDB();document.getElementById('kText').value='';logActivity('Menambah kendala',document.getElementById('kKelompok').value);renderKendala();showToast('⚠️','Kendala dicatat');}
+function renderKendala(){const el=document.getElementById('kList');if(!el)return;if(!DB.kendala.length){el.innerHTML='<li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada kendala</span></li>';return;}el.innerHTML=DB.kendala.map((k,i)=>`<li><span class="rnum">${i+1}</span><div style="flex:1"><div style="font-weight:600">${k.text}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">${k.kelompok} · ${k.bulan} · ${k.time}</div></div><button class="btn btn-danger btn-sm" onclick="delKendala(${k.id})">🗑️</button></li>`).join('');}
+function delKendala(id){DB.kendala=DB.kendala.filter(k=>k.id!==id);saveDB();renderKendala();}
+function addSolusi(){const text=document.getElementById('sText').value.trim();if(!text){showToast('❌','Isi saran!');return;}DB.solusi.push({id:Date.now(),bulan:document.getElementById('sBulan').value,kategori:document.getElementById('sKategori').value,text,admin:currentUser.username,time:new Date().toLocaleDateString('id-ID')});saveDB();document.getElementById('sText').value='';logActivity('Menambah saran','Super');renderSolusi();showToast('💡','Saran disimpan');}
+function renderSolusi(){const el=document.getElementById('sList');if(!el)return;if(!DB.solusi.length){el.innerHTML='<li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada saran</span></li>';return;}el.innerHTML=DB.solusi.map((s,i)=>`<li><span class="rnum">${i+1}</span><div style="flex:1"><div style="font-weight:600">${s.text}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">${s.kategori} · ${s.bulan} · ${s.time}</div></div><button class="btn btn-danger btn-sm" onclick="delSolusi(${s.id})">🗑️</button></li>`).join('');}
+function delSolusi(id){DB.solusi=DB.solusi.filter(s=>s.id!==id);saveDB();renderSolusi();}
+function addKendalaGroup(){const text=document.getElementById('gkText').value.trim();if(!text){showToast('❌','Isi uraian!');return;}DB.kendala.push({id:Date.now(),bulan:document.getElementById('gkBulan').value,kelompok:currentUser.kelompok,text,admin:currentUser.username,time:new Date().toLocaleDateString('id-ID')});saveDB();document.getElementById('gkText').value='';logActivity('Menambah kendala kelompok',currentUser.kelompok);renderGKendala();showToast('⚠️','Kendala dicatat');}
+function renderGKendala(){const el=document.getElementById('gkList');if(!el)return;const mine=DB.kendala.filter(k=>k.kelompok===currentUser.kelompok);if(!mine.length){el.innerHTML='<li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada kendala</span></li>';return;}el.innerHTML=mine.map((k,i)=>`<li><span class="rnum">${i+1}</span><div style="flex:1"><div style="font-weight:600">${k.text}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">${k.bulan} · ${k.time}</div></div><button class="btn btn-danger btn-sm" onclick="delKendala(${k.id});renderGKendala()">🗑️</button></li>`).join('');}
+function addSolusiGroup(){const text=document.getElementById('gsText').value.trim();if(!text){showToast('❌','Isi saran!');return;}DB.solusi.push({id:Date.now(),bulan:document.getElementById('gsBulan').value,kategori:'Kelompok',kelompok:currentUser.kelompok,text,admin:currentUser.username,time:new Date().toLocaleDateString('id-ID')});saveDB();document.getElementById('gsText').value='';logActivity('Menambah saran kelompok',currentUser.kelompok);renderGSolusi();showToast('💡','Saran disimpan');}
+function renderGSolusi(){const el=document.getElementById('gsList');if(!el)return;const mine=DB.solusi.filter(s=>s.kelompok===currentUser.kelompok);if(!mine.length){el.innerHTML='<li><span class="rnum">!</span><span style="color:#94a3b8">Belum ada saran</span></li>';return;}el.innerHTML=mine.map((s,i)=>`<li><span class="rnum">${i+1}</span><div style="flex:1"><div style="font-weight:600">${s.text}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">${s.bulan} · ${s.time}</div></div><button class="btn btn-danger btn-sm" onclick="delSolusi(${s.id});renderGSolusi()">🗑️</button></li>`).join('');}
+
+/* ============================================================
+   DAPUKAN (Group only)
+============================================================ */
+function addDapukan(){
+  const nama=document.getElementById('dapNama').value.trim();
+  const jabatan=document.getElementById('dapJabatan').value.trim();
+  if(!nama||!jabatan){showToast('❌','Nama dan jabatan wajib diisi!');return;}
+  const k=currentUser.kelompok;
+  if(!DB.dapukan[k])DB.dapukan[k]=[];
+  DB.dapukan[k].push({id:Date.now(),nama,jabatan});
+  saveDB();
+  document.getElementById('dapNama').value='';document.getElementById('dapJabatan').value='';
+  logActivity('Menambah dapukan: '+nama+' ('+jabatan+')',k);
+  renderDapukan();showToast('🤲','Dapukan ditambahkan!');
+}
+
+function renderDapukan(){
+  const k=currentUser.kelompok;
+  const data=DB.dapukan[k]||[];
+  const flowEl=document.getElementById('dapukanFlow');
+  const listEl=document.getElementById('dapukanList');
+  if(!data.length){
+    flowEl.innerHTML='<div style="color:#94a3b8;text-align:center;padding:30px">Belum ada data dapukan.</div>';
+    listEl.innerHTML='';
+    return;
+  }
+  // Flowchart
+  const col=k==='Sukamulya 1'?'var(--s1c)':k==='Sukamulya 2'?'var(--s2c)':'var(--s3c)';
+  let flowHTML='<div class="dapu-flow">';
+  data.forEach((d,i)=>{
+    const isFirst=i===0;
+    flowHTML+=`<div class="dapu-node" style="background:${isFirst?'linear-gradient(135deg,'+col+',rgba(0,0,0,.2))':'white'};color:${isFirst?'white':col};border:2px solid ${col};box-shadow:0 4px 14px rgba(0,0,0,.08)">
+      <div style="font-size:12px;opacity:.7;margin-bottom:4px">${d.jabatan}</div>
+      <div style="font-size:14px;font-weight:700">${d.nama}</div>
+    </div>`;
+    if(i<data.length-1)flowHTML+='<div class="dapu-arrow">↓</div>';
+  });
+  flowHTML+='</div>';
+  flowEl.innerHTML=flowHTML;
+  // List
+  listEl.innerHTML=data.map((d,i)=>`<div class="di"><div class="di-icon" style="background:linear-gradient(135deg,${col},rgba(0,0,0,.2))">${i+1}</div><div class="di-info"><div class="di-name">${d.nama}</div><div class="di-meta">${d.jabatan}</div></div><button class="btn btn-danger btn-sm" onclick="delDapukan(${d.id})">🗑️</button></div>`).join('');
+}
+
+function delDapukan(id){
+  const k=currentUser.kelompok;
+  if(!DB.dapukan[k])return;
+  DB.dapukan[k]=DB.dapukan[k].filter(d=>d.id!==id);saveDB();renderDapukan();showToast('🗑️','Dapukan dihapus');
+}
+
+/* ============================================================
+   DOKUMENTASI / FOTO
+============================================================ */
+function uploadFoto(input,ctx){
+  const files=Array.from(input.files);
+  if(!files.length)return;
+  const k=ctx==='group'?currentUser.kelompok:'super';
+  if(!DB.fotos[k])DB.fotos[k]=[];
+  let processed=0;
+  files.forEach(file=>{
+    if(file.size>10*1024*1024){showToast('❌','Foto '+file.name+' melebihi 10 MB!');processed++;if(processed===files.length)renderFotos(ctx);return;}
+    const r=new FileReader();
+    r.onload=e=>{
+      DB.fotos[k].push({id:Date.now()+Math.random(),src:e.target.result,name:file.name,time:new Date().toLocaleString('id-ID'),kelompok:k});
+      saveDB();processed++;if(processed===files.length){renderFotos(ctx);showToast('📷',files.length+' foto berhasil diunggah!');}
+    };
+    r.readAsDataURL(file);
+  });
+  input.value='';
+}
+
+function dropFoto(event,ctx){
+  event.preventDefault();
+  const zone=event.currentTarget;zone.classList.remove('drag');
+  const dt=event.dataTransfer;
+  if(dt.files.length){
+    const input=document.createElement('input');input.files=dt.files;
+    uploadFoto({files:dt.files},ctx);
+  }
+}
+
+function renderFotos(ctx){
+  const k=ctx==='group'?currentUser.kelompok:'super';
+  const data=DB.fotos[k]||[];
+  const grid=document.getElementById(ctx==='super'?'superFotoGrid':'groupFotoGrid');
+  const count=document.getElementById(ctx==='super'?'superFotoCount':'groupFotoCount');
+  if(count)count.textContent=data.length;
+  if(!grid)return;
+  if(!data.length){grid.innerHTML='<div style="color:#94a3b8;text-align:center;padding:30px;grid-column:1/-1">Belum ada foto</div>';return;}
+  grid.innerHTML=data.map(f=>`
+    <div class="foto-item" onclick="openFoto('${f.id}','${ctx}')">
+      <img src="${f.src}" alt="${f.name}" loading="lazy">
+      <button class="foto-del" onclick="event.stopPropagation();delFoto('${f.id}','${ctx}')">✕</button>
+      <div class="foto-caption">${f.name}</div>
+    </div>`).join('');
+}
+
+function openFoto(id,ctx){
+  const k=ctx==='group'?currentUser.kelompok:'super';
+  const f=(DB.fotos[k]||[]).find(x=>String(x.id)===String(id));
+  if(!f)return;
+  document.getElementById('fotoModalImg').src=f.src;
+  document.getElementById('fotoModalCaption').textContent=f.name+' · '+f.time;
+  openModal('fotoModal');
+}
+
+function delFoto(id,ctx){
+  const k=ctx==='group'?currentUser.kelompok:'super';
+  if(!confirm('Hapus foto ini?'))return;
+  DB.fotos[k]=(DB.fotos[k]||[]).filter(f=>String(f.id)!==String(id));
+  saveDB();renderFotos(ctx);showToast('🗑️','Foto dihapus');
+}
+
+/* ============================================================
+   STRUKTUR SLIDES
+============================================================ */
+function buildDots(){
+  const d=document.getElementById('sDots');if(!d)return;
+  d.innerHTML='';
+  for(let i=0;i<TOTAL_SLIDES;i++){const dot=document.createElement('div');dot.className='sdot'+(i===0?' active':'');dot.onclick=()=>{currentSlide=i;updateSlides();};d.appendChild(dot);}
+}
+function updateSlides(){
+  document.querySelectorAll('.slide').forEach((s,i)=>s.classList.toggle('active',i===currentSlide));
+  document.querySelectorAll('.sdot').forEach((d,i)=>d.classList.toggle('active',i===currentSlide));
+  setEl('sCounter','Slide '+(currentSlide+1)+' dari '+TOTAL_SLIDES);
+}
+function nextSlide(){if(currentSlide<TOTAL_SLIDES-1){currentSlide++;updateSlides();}}
+function prevSlide(){if(currentSlide>0){currentSlide--;updateSlides();}}
+
+/* ============================================================
+   ACTIVITY LOG
+============================================================ */
+function renderActivityLog(){
+  const el=document.getElementById('activityLog');if(!el)return;
+  if(!DB.activityLog.length){el.innerHTML='<div style="color:#94a3b8;font-size:13px;text-align:center;padding:20px">Belum ada aktivitas</div>';return;}
+  const colors={'sukamulya1':'act-dot-s1','sukamulya2':'act-dot-s2','sukamulya3':'act-dot-s3','Logitect.admin':'act-dot-s3'};
+  el.innerHTML=DB.activityLog.slice(0,20).map(a=>`<div class="activity-item"><div class="ai-icon ${colors[a.admin]||'act-dot-s1'}" style="color:white">${a.admin[0].toUpperCase()}</div><div class="ai-info"><div class="ai-title">${a.action}</div><div class="ai-meta">Admin: <strong>${a.admin}</strong> · ${a.kelompok||'-'}</div></div><div class="ai-time">${a.time}</div></div>`).join('');
+}
+
+/* ============================================================
+   GROUP DETAIL MODAL
+============================================================ */
+function openGroupModal(k){
+  const st=getGroupStats(k);
+  document.getElementById('gmTitle').textContent='📍 '+k;
+  setEl('gmd-h',st.h);setEl('gmd-s',st.s);setEl('gmd-i',st.i);
+  // Per-month breakdown
+  const allMonths=[...new Set(DB.pertemuan.filter(p=>p.kelompok===k).map(p=>p.month+'_'+p.year))];
+  const mbEl=document.getElementById('gmdMonthBreakdown');
+  if(allMonths.length>1){
+    let mhtml='<div style="font-family:Cinzel,serif;font-size:11px;font-weight:700;color:#64748b;margin-bottom:10px;letter-spacing:1px">REKAP PER BULAN</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
+    allMonths.forEach(mk=>{
+      const [m,y]=mk.split('_');const ptms=DB.pertemuan.filter(p=>p.kelompok===k&&p.month==m&&p.year==y);
+      const students=DB.students.filter(s=>s.tempat===k);
+      let h=0;const total=students.length*ptms.length;
+      students.forEach(s=>{ptms.forEach(p=>{const key=k+'_'+p.date;if(DB.absensi[key]&&DB.absensi[key][s.id]&&DB.absensi[key][s.id].status==='hadir')h++;});});
+      const pct=total>0?Math.round((h/total)*100):0;
+      mhtml+=`<div style="padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;text-align:center"><div style="font-size:10px;color:#64748b">${MONTHS[m]} ${y}</div><div style="font-size:18px;font-weight:700;color:var(--em3)">${pct}%</div><div style="font-size:10px;color:#94a3b8">${ptms.length} ptm</div></div>`;
+    });
+    mhtml+='</div>';mbEl.innerHTML=mhtml;
+  }else{mbEl.innerHTML='';}
+  const students=DB.students.filter(s=>s.tempat===k);
+  const tbody=document.getElementById('gmd-tbody');
+  if(!students.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px;color:#94a3b8">Tidak ada siswa</td></tr>';}
+  else{tbody.innerHTML=students.map(s=>{const ss=getSStats(s.id);const pct=st.ptm>0?Math.round((ss.h/st.ptm)*100):0;const jkBadge=s.jk?`<span style="font-size:10px">${s.jk}</span>`:'-';const stBadge=s.status?`<span style="font-size:10px">${s.status}</span>`:'-';return`<tr><td><strong>${s.nama}</strong></td><td>${jkBadge}</td><td>${stBadge}</td><td><span class="badge bh">${ss.h}</span></td><td><span class="badge bs">${ss.s}</span></td><td><span class="badge bi">${ss.i}</span></td><td><span class="badge ba">${ss.a}</span></td><td><strong style="color:var(--em3)">${pct}%</strong></td></tr>`}).join('');}
+  openModal('groupModal');
+}
+
+/* ============================================================
+   SAVED / PDF
+============================================================ */
+function saveNow(){
+  const monthName=document.getElementById('savBulan').value;
+  const year=parseInt(document.getElementById('savTahun').value);
+  const report={id:Date.now(),kelompok:'Semua',monthName,year,savedAt:new Date().toISOString(),s1:getGroupStats('Sukamulya 1'),s2:getGroupStats('Sukamulya 2'),s3:getGroupStats('Sukamulya 3'),total:DB.students.length,ptm:DB.pertemuan.length};
+  DB.savedReports.push(report);saveDB();logActivity('Menyimpan laporan '+monthName+' '+year,'Super');renderSaved();updateAll();showToast('💾','Laporan '+monthName+' '+year+' disimpan!');
+}
+
+function renderSaved(){
+  const el=document.getElementById('savedList');if(!el)return;
+  if(!DB.savedReports.length){el.innerHTML='<div style="color:#94a3b8;font-size:13px;text-align:center;padding:24px">Belum ada laporan</div>';return;}
+  el.innerHTML=DB.savedReports.slice().reverse().map(r=>`<div class="di"><div class="di-icon">📄</div><div class="di-info"><div class="di-name">Laporan ${r.monthName} ${r.year} — ${r.kelompok}</div><div class="di-meta">Tersimpan: ${new Date(r.savedAt).toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div></div><div style="display:flex;gap:7px"><button class="btn btn-gold btn-sm" onclick="generatePDF()">⬇️ PDF</button><button class="btn btn-danger btn-sm" onclick="delReport(${r.id})">🗑️</button></div></div>`).join('');
+}
+function delReport(id){DB.savedReports=DB.savedReports.filter(r=>r.id!==id);saveDB();renderSaved();updateAll();}
+
+function generatePDF(){
+  const now=new Date();
+  const s1=getGroupStats('Sukamulya 1'),s2=getGroupStats('Sukamulya 2'),s3=getGroupStats('Sukamulya 3');
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Laporan Absensi MUMI Purwakarta 1</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:0;padding:20px;font-size:12px;color:#1A1A2E}
+    .hd{text-align:center;border-bottom:3px solid #C9A84C;padding-bottom:14px;margin-bottom:18px}
+    .on{font-size:19px;font-weight:700;color:#0B1829}.st{font-size:12px;color:#64748b}.pr{font-size:14px;font-weight:600;color:#14532D;margin:6px 0}
+    .sec{margin-bottom:18px}.stit{font-size:13px;font-weight:700;background:#0B1829;color:#C9A84C;padding:7px 13px;border-radius:5px;margin-bottom:10px}
+    table{width:100%;border-collapse:collapse;font-size:11px}th{background:#0B1829;color:white;padding:7px}td{padding:6px 8px;border-bottom:1px solid #eee}
+    tr:nth-child(even) td{background:#f9f7f2}
+    .ft{margin-top:24px;border-top:1px solid #ddd;padding-top:12px;display:flex;justify-content:space-between;font-size:10px;color:#94a3b8}
+    @media print{body{margin:0}@page{size:A4;margin:15mm}}
+  </style></head><body>
+  <div class="hd"><div class="on">🕌 MUDA MUDI DESA PURWAKARTA 1</div><div class="st">Lembaga Dakwah Islam Indonesia — Laporan Absensi</div><div class="pr">Dicetak: ${now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div></div>
+  <div class="sec"><div class="stit">📊 Rekap per Kelompok</div><table><thead><tr><th>Kelompok</th><th>Siswa</th><th>Pertemuan</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>%</th></tr></thead><tbody>
+  <tr><td>Sukamulya 1</td><td>${s1.siswa}</td><td>${s1.ptm}</td><td>${s1.h}</td><td>${s1.s}</td><td>${s1.i}</td><td>${s1.a}</td><td><strong>${s1.pct}%</strong></td></tr>
+  <tr><td>Sukamulya 2</td><td>${s2.siswa}</td><td>${s2.ptm}</td><td>${s2.h}</td><td>${s2.s}</td><td>${s2.i}</td><td>${s2.a}</td><td><strong>${s2.pct}%</strong></td></tr>
+  <tr><td>Sukamulya 3</td><td>${s3.siswa}</td><td>${s3.ptm}</td><td>${s3.h}</td><td>${s3.s}</td><td>${s3.i}</td><td>${s3.a}</td><td><strong>${s3.pct}%</strong></td></tr>
+  </tbody></table></div>
+  <div class="sec"><div class="stit">📋 Detail Kehadiran Siswa</div><table><thead><tr><th>No</th><th>Nama</th><th>JK</th><th>Status</th><th>Kelompok</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>%</th></tr></thead><tbody>
+  ${DB.students.map((s,i)=>{const ss=getSStats(s.id),pts=getGroupPertemuan(s.tempat),pct=pts>0?Math.round((ss.h/pts)*100):0;return`<tr><td>${i+1}</td><td>${s.nama}</td><td>${s.jk||'-'}</td><td>${s.status||'-'}</td><td>${s.tempat}</td><td>${ss.h}</td><td>${ss.s}</td><td>${ss.i}</td><td>${ss.a}</td><td><strong>${pct}%</strong></td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="ft"><div>Penasihat: Ir. H. Isma Firdaus | Ketua: Satrio Budi Utomo</div><div>Sistem Absensi Digital MuMi Purwakarta 1 v3</div></div>
+  <script>window.onload=function(){window.print();}<\/script></body></html>`;
+  const blob=new Blob([html],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='Laporan-Absensi-MUMI-PWK1-'+now.toISOString().slice(0,10)+'.html';a.click();
+  URL.revokeObjectURL(url);
+  showToast('⬇️','File PDF sedang diunduh...');
+}
+
+function downloadGroupPDF(){
+  const k=currentUser.kelompok,st=getGroupStats(k);
+  const students=DB.students.filter(s=>s.tempat===k);
+  const now=new Date();
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Laporan ${k}</title>
+  <style>body{font-family:Arial,sans-serif;margin:0;padding:20px;font-size:12px}.hd{text-align:center;border-bottom:3px solid #C9A84C;padding-bottom:14px;margin-bottom:18px}.on{font-size:17px;font-weight:700;color:#0B1829}.st{font-size:12px;color:#64748b}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px}th{background:#0B1829;color:white;padding:7px}td{padding:6px 8px;border-bottom:1px solid #eee}tr:nth-child(even) td{background:#f9f7f2}@media print{body{margin:0}@page{size:A4;margin:15mm}}</style></head><body>
+  <div class="hd"><div class="on">📍 LAPORAN KEHADIRAN — ${k.toUpperCase()}</div><div class="st">Muda Mudi Desa Purwakarta 1 | LDII</div><div class="st" style="margin-top:4px">Dicetak: ${now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div></div>
+  <p><strong>Jumlah Siswa:</strong> ${st.siswa} | <strong>Pertemuan:</strong> ${st.ptm} | <strong>Kehadiran:</strong> ${st.pct}%</p>
+  <table><thead><tr><th>No</th><th>Nama</th><th>JK</th><th>Status</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>%</th></tr></thead><tbody>
+  ${students.map((s,i)=>{const ss=getSStats(s.id),pct=st.ptm>0?Math.round((ss.h/st.ptm)*100):0;return`<tr><td>${i+1}</td><td>${s.nama}</td><td>${s.jk||'-'}</td><td>${s.status||'-'}</td><td>${ss.h}</td><td>${ss.s}</td><td>${ss.i}</td><td>${ss.a}</td><td><strong>${pct}%</strong></td></tr>`}).join('')}
+  </tbody></table>
+  <script>window.onload=function(){window.print();}<\/script></body></html>`;
+  const blob=new Blob([html],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='Laporan-'+k.replace(/ /g,'-')+'-'+now.toISOString().slice(0,10)+'.html';a.click();
+  URL.revokeObjectURL(url);
+  showToast('⬇️','File PDF kelompok sedang diunduh...');
+}
+
+/* ============================================================
+   MODALS
+============================================================ */
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-ov').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+/* ============================================================
+   TOAST
+============================================================ */
+function showToast(icon,msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastIcon').textContent=icon;
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+/* ============================================================
+   UTILS
+============================================================ */
+function fmtDate(d){if(!d)return'-';return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});}
+
+document.addEventListener('keydown',e=>{
+  const sm=document.getElementById('structModal'),gm=document.getElementById('groupModal');
+  if(sm&&sm.classList.contains('open')){if(e.key==='ArrowRight')nextSlide();else if(e.key==='ArrowLeft')prevSlide();else if(e.key==='Escape')closeModal('structModal');}
+  if(gm&&gm.classList.contains('open')&&e.key==='Escape')closeModal('groupModal');
+  if(e.key==='Escape'){document.querySelectorAll('.modal-ov.open').forEach(m=>m.classList.remove('open'));}
+});
+
+/* ============================================================
+   AUTO-LOGIN ON LOAD
+============================================================ */
+window.addEventListener('load',()=>{
+  if(!tryAutoLogin()){
+    // Show login screen normally
+    document.getElementById('loginScreen').style.display='flex';
+  }
+});
+</script>
+</body>
+</html>
